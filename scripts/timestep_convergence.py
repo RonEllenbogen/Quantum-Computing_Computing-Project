@@ -366,6 +366,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     args = parser.parse_args(argv)
     cfg = load_config(args.config)
+    np.random.seed(int(cfg["seed"]))  # fixed seed (nothing here is random yet)
 
     results = [study_case(case, cfg) for case in cfg["cases"]]
 

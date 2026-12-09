@@ -1,0 +1,11 @@
+# Poster overrides, applied on top of publication.mplstyle:
+#     use_style("publication"); use_style("poster")
+# Larger text, for figures that are read from a distance.
+
+# --- Fonts ---
+font.size           : 12
+axes.titlesize      : 12
+axes.labelsize      : 12
+xtick.labelsize     : 11
+ytick.labelsize     : 11
+legend.fontsize     : 11

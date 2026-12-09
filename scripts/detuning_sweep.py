@@ -242,6 +242,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     args = parser.parse_args(argv)
     cfg = load_config(args.config)
+    np.random.seed(int(cfg["seed"]))  # fixed seed (nothing here is random yet)
 
     omega = mhz_to_angular(float(cfg["drive"]["omega_mhz"]))
     phi = float(cfg["drive"]["phi"])

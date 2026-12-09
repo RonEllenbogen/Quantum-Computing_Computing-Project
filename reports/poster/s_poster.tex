@@ -1,0 +1,245 @@
+% Unofficial New York University Poster Template
+% a fork of https://github.com/anishathalye/gemini
+% also refer to https://github.com/k4rtik/uchicago-poster
+
+% Adapted by Phillip Wang, all credits go to Tao Li
+
+
+\documentclass[final]{beamer}
+
+% ====================
+% Packages
+% ====================
+
+\usepackage[T1]{fontenc}
+%\usepackage[utf8]{luainputenc}
+\usepackage{lmodern}
+\usepackage[size=custom, width=59.4,height=42, scale=0.7]{beamerposter}
+\usetheme{gemini}
+\usecolortheme{cam}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.14}
+\usepackage{anyfontsize}
+
+% ====================
+% Lengths
+% ====================
+
+% If you have N columns, choose \sepwidth and \colwidth such that
+% (N+1)*\sepwidth + N*\colwidth = \paperwidth
+\newlength{\sepwidth}
+\newlength{\colwidth}
+\setlength{\sepwidth}{0.025\paperwidth}
+\setlength{\colwidth}{0.3\paperwidth}
+
+% Block without a title, used to continue a block from the previous column
+\newenvironment{contblock}
+  {\begin{beamercolorbox}[colsep*=0ex]{block body}%
+    \usebeamerfont{block body}\justifying\setlength{\parskip}{1ex}}
+  {\end{beamercolorbox}\vskip0pt\vspace*{2ex}}
+
+\newcommand{\separatorcolumn}{\begin{column}{\sepwidth}\end{column}}
+
+% ====================
+% Title
+% ====================
+
+\title{Atomic Qubit Dynamics}
+
+\author{Department of Physics, Durham University}
+
+\institute[shortinst]{Atomic qubits are frequently used in quantum computation. This investigation explores their dynamics.}
+
+% ====================
+% Footer (optional)
+% ====================
+
+\footercontent{
+  %\href{https://github.com}{Github: https://github.com} \hfill
+  %Capstone Festival, Abu Dhabi \hfill
+  %\href{mailto:taoli@nyu.edu}{faiza@nyu.edu}}
+}
+% (can be left out to remove footer)
+
+% ====================
+% Logo (optional)
+% ====================
+
+% use this to include logos on the left and/or right side of the header:
+% Left: institution
+ \logoleft{\includegraphics[height=5cm]{logos/durham-university-logo-transparent.png}}
+% Right: funding agencies and other affilations
+%\logoright{\includegraphics[height=7cm]{logos/NSF.eps}}
+% ====================
+% Body
+% ====================
+
+\begin{document}
+
+
+
+\begin{frame}[t]
+\begin{columns}[t]
+\separatorcolumn
+
+\begin{column}{\colwidth}
+
+  \begin{block}{1.}
+
+    Quantum computing is expected by many to revolutionise society through areas such as
+    cryptography, drug and materials research, optimisation and more. It works by engangling quantum bits (qubits)
+    in useful ways. This investigation probes the dynamics of a two-qubit system composed of atoms with a
+    low-excited state, $|0\rangle$,
+    and a high-excited state, $|r\rangle$, with large principal quantum number such as $n>50$ known as a \textbf{Rydberg state},
+    coupled by a plane-polarised electromagnetic (EM) field.
+
+    The system's interaction with this field is \textbf{symmetric} under particle-exchange. As a result,
+    in the orthonormal bi-atomic basis \{$|00\rangle, |\Psi^+\rangle, |rr\rangle, |\Psi^-\rangle$\}, where
+    $|\Psi^+ \rangle = \frac{1}{\sqrt{2}}(|0r\rangle + |r0\rangle)$ and $|\Psi^- \rangle = \frac{1}{\sqrt{2}}(|0r\rangle - |r0\rangle)$
+    are maximally entangled Bell states, the antisymmetric $|\Psi^-\rangle$ basis state is entirely \textbf{decoupled} from the three
+    symmetric basis states, restricting the system to the subspace spanned by \{$|00\rangle, |\Psi^+\rangle, |rr\rangle$\}, with
+    hamiltonian
+    \begin{equation}
+      \label{eq:H_int}
+      H_{int}=\frac{\hbar}{2}
+      \begin{pmatrix}
+      2\Delta & \sqrt{2} \Omega e^{-i \phi_L} & 0 \\
+      \sqrt{2} \Omega e^{i \phi_L} & 0 & \sqrt{2} \Omega e^{-i \phi_L} \\
+      0 & \sqrt{2} \Omega e^{i \phi_L} & -2\Delta + 2V
+      \end{pmatrix},
+    \end{equation}
+    where $V$ is the frequency of the \textbf{van der Waals energy shift} on the $|rr\rangle$ state, $\phi_L$ is the
+    initial EM wave phase, $\Delta=\omega - \omega_0$
+    is the \textbf{detuning} between the EM wave and the
+    transition's natural frequency $\omega_0$, and $\Omega$
+    is the Rabi frequency which characterises the coupling between the atomic transition and the field. This study compares
+    sweeping $\Delta$ through resonance with linear and cubic profiles for preparing a $|\Psi^+\rangle$ state from $|00\rangle$,
+    known as \textbf{adiabatic state preparation (ASP)}.
+
+    \begin{table}
+    \centering
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabular}{@{}p{0.12\linewidth} p{0.40\linewidth} p{0.40\linewidth}@{}}
+      \toprule
+      & \textbf{$V = 0$} & \textbf{$V \gg |\Delta|, |\Omega|$} \\
+      \midrule
+      $\Delta \ll 0$ & $|00\rangle$
+      & $|00\rangle$
+      \\[-0.3ex]
+      & $\Big\downarrow$ & $\Big\downarrow$
+      \\[-0.3ex]
+      $\Delta \gg 0$ & $|rr\rangle$
+      & $|\Psi^+\rangle$
+      \\
+      \bottomrule
+    \end{tabular}
+    \caption{Ground states in the $V = 0$ and $V \gg |\Delta|, |\Omega|$ regimes as detuning is swept from
+    $\Delta \ll 0$ through $\Delta \gg 0$.}
+  \end{table}
+  When $\Delta$ is varied \textbf{adiabatically}, population smoothly follows the instantaneous ground state.
+  Adiabaticity is most important for ASP near $\Delta=0$, where the instantaneous ground state changes most rapidly. Without
+  adiabaticity,
+  the system lags behind the changing ground state, losing population to excited eigenstates.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  \end{block}
+
+
+
+
+
+\end{column}
+
+\separatorcolumn
+
+\begin{column}{\colwidth}
+
+  \begin{block}{2. Time Evolution}
+    \textbf{Trotter-Suzuki} decomposition, where
+
+    \begin{equation}
+    |\Psi(t+\delta t)\rangle = e^{-i H_{int}(t) \delta t / \hbar} |\Psi(t)\rangle
+    \label{eq:trot-suz}
+    \end{equation}
+
+    is applied iteratively over timesteps $\delta t$, was used to numerically evolve the system, and should converge
+    on the exact solution in the limit $\delta t \to 0$. While Eq. \ref{eq:trot-suz} uses left-endpoint evaluation of $H_{int}$,
+    midpoint evaluation is also used by substituting $H_{int}(t+\frac{\delta t}{2})$ for $H_{int}(t)$. The population of
+    $|\Psi^+\rangle$
+    is evaluated at each discretised $t$ by computing $P_{|\Psi^+\rangle}=|\langle \Psi^+ | \Psi(t) \rangle|^2$.
+
+  \end{block}
+
+  \begin{block}{3. Results include linear and cubic psi+ pops over time, and convergence/step-size plots}
+
+    \begin{figure}
+      \centering
+      \includegraphics[width=\linewidth]{../../results/figures/sweep_bell_fidelity.pdf}
+      \caption{Population dynamics starting from $|00\rangle$ with $\Omega/2\pi = 1 \text{MHz}$ and $\Delta = 0$.
+    Top: $P_{|00\rangle}$; bottom: $P_{|\Psi^+\rangle}$. The blue curve is $V =
+  ▎ 0$ and the red curves are $V/2\pi = 0-100 \text{MHz}$ in $0.1\text{MHz}$ steps, darkening with increasing $V$.}
+    \end{figure}
+
+
+  \end{block}
+
+
+  \begin{block}{Statement on Generative AI}
+
+    Generative AI was used for debugging assistance in the simulation program.
+
+
+
+
+  \end{block}
+
+
+
+\end{column}
+
+\separatorcolumn
+
+\begin{column}{\colwidth}
+
+  \begin{exampleblock}{4. Results}
+
+    \begin{figure}
+      \centering
+      \includegraphics[width=\linewidth]{../../results/figures/blockade_dynamics.pdf}
+      \caption{Population dynamics starting from $|00\rangle$ with $\Omega/2\pi = 1 \text{MHz}$ and $\Delta = 0$.
+    Top: $P_{|00\rangle}$; bottom: $P_{|\Psi^+\rangle}$. The blue curve is $V =
+  ▎ 0$ and the red curves are $V/2\pi = 0-100 \text{MHz}$ in $0.1\text{MHz}$ steps, darkening with increasing $V$.}
+    \end{figure}
+
+
+
+  \end{exampleblock}
+  \begin{block}{References}
+
+    \nocite{*}
+    \footnotesize{\bibliographystyle{plain}\bibliography{poster}}
+
+  \end{block}
+
+\end{column}
+
+\separatorcolumn
+\end{columns}
+\end{frame}
+
+\end{document}

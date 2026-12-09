@@ -20,5 +20,10 @@ or all of them with `make figures`.
 | `detuning_sweep.py` | `configs/detuning_sweep.toml` | `results/figures/detuning_sweep.{pdf,png}` | Report Fig. TBD, poster |
 | `sweep_profiles.py` | `configs/sweep_profiles.toml` | `results/figures/sweep_profiles.{pdf,png}` | Report Fig. TBD |
 | `timestep_convergence.py` | `configs/timestep_convergence.toml` | `results/figures/timestep_convergence.{pdf,png}` | Report Fig. TBD (validation) |
+| `sweep_bell_fidelity.py` | `configs/sweep_bell_fidelity.toml` | `results/figures/sweep_bell_fidelity.{pdf,png}` | Poster (reuses `detuning_sweep` data; run it first) |
+| `timestep_convergence_bell.py` | `configs/timestep_convergence_bell.toml` | `results/figures/timestep_convergence_bell.{pdf,png}` | Poster (reads `timestep_convergence` data; run it first) |
+
+Every script that produces data sets a fixed random seed from the `seed` key of
+its config. Nothing is random at present, so the seed only guards future changes.
 
 Extension scripts live in `scripts/extension/` with configs in `configs/extension/`.

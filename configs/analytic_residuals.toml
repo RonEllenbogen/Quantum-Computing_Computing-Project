@@ -2,6 +2,8 @@
 # Units: hbar = 1, time in us, frequencies as angular frequencies in rad/us.
 # Frequencies below are given as f = omega / 2pi in MHz and converted in the script.
 
+seed = 3561   # fixed random seed (no randomness is used at present)
+
 [drive]
 omega_mhz = 1.0   # Rabi frequency Omega / 2pi
 delta_mhz = 0.0   # detuning Delta / 2pi

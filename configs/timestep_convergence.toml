@@ -8,6 +8,8 @@
 #   final (weak test):     |P_Psi+(t_max; dt) - P_ref| <= 0.5e-4 * |P_ref|; P_ref is close to 1,
 #                          so this is only quadratically sensitive to errors in the state
 
+seed = 3561   # fixed random seed (no randomness is used at present)
+
 [drive]
 omega_mhz = 1.0
 phi = 0.0
