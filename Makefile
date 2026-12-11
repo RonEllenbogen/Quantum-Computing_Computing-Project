@@ -25,17 +25,38 @@ test: ## Run the full test suite with coverage
 test-fast: ## Run tests, skipping those marked slow
 	$(UV) run pytest -m "not slow"
 
-figures: ## Run every script in scripts/ to regenerate results
-	@for script in scripts/*.py; do \
-		echo ">>> $$script"; \
-		$(UV) run python "$$script" || exit 1; \
+# Each entry is <script>:<config>. Order matters: scripts that only plot saved
+# data (timestep_convergence_bell, convergence_panels, sweep_bell_overlay) run
+# after the scripts whose results they read.
+FIGURES := \
+	blockade_dynamics:blockade_dynamics \
+	analytic_residuals:analytic_residuals \
+	detuning_sweep:detuning_sweep \
+	sweep_profiles:sweep_profiles \
+	timestep_convergence:timestep_convergence \
+	timestep_convergence:timestep_convergence_leftref \
+	rk_tolerance_convergence:rk_tolerance_convergence \
+	rk_tolerance_convergence:rk_tolerance_convergence_leftref \
+	trajectory_convergence:trajectory_convergence \
+	timestep_convergence_bell:timestep_convergence_bell \
+	timestep_convergence_bell:timestep_convergence_bell_leftref \
+	convergence_panels:convergence_panels \
+	convergence_panels:convergence_panels_leftref \
+	sweep_bell_fidelity:sweep_bell_fidelity \
+	sweep_bell_overlay:sweep_bell_overlay
+
+figures: ## Run every script in scripts/ (in dependency order) to regenerate results
+	@set -e; for entry in $(FIGURES); do \
+		script=$${entry%%:*}; config=$${entry#*:}; \
+		echo ">>> scripts/$$script.py --config configs/$$config.toml"; \
+		$(UV) run python "scripts/$$script.py" --config "configs/$$config.toml"; \
 	done
 
 report: ## Build the report PDF
 	cd reports/report && $(LATEXMK) main.tex
 
-poster: ## Build the poster PDF
-	cd reports/poster && $(LATEXMK) main.tex
+poster: ## Build the summative poster PDF (LuaLaTeX, see reports/poster/.latexmkrc)
+	cd reports/poster && $(LATEXMK) s_poster.tex
 
 slides: ## Build the slides PDF
 	cd reports/slides && $(LATEXMK) main.tex

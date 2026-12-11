@@ -8,20 +8,20 @@ with Eq. (5.7), and the fidelity of the Bell state |Psi+> = (|0r> + |r0>) / sqrt
 F(t) = |<Psi+|Psi(t)>|^2, is recorded.
 
 The figure has the linear sweep on the left and the cubic sweep on the right
-(sharing the fidelity axis), with V = 0 in
-blue and V > 0 in red (opacity increasing with V), so the cubic panel is
-identical to the P(|Psi+>) panel of ``detuning_sweep.py``. Profiles listed in
-the ``[reuse]`` table of the config are not recomputed: their data are loaded
-from the output of the script that produced them, after checking that the
-stored parameters match this config. The other profiles are computed here, and
-their time-step error is estimated by step doubling.
+(sharing the fidelity axis), with V = 0 in blue and V > 0 in red (opacity
+increasing with V), in the style of the P(|Psi+>) panel of ``detuning_sweep.py``.
+Profiles listed in the optional ``[reuse]`` table of the config are not
+recomputed: their data are loaded from the output of the script that produced
+them, after checking that the stored parameters match this config. The other
+profiles are computed here, and their time-step error is estimated by step
+doubling.
 
 At t_max = 1 us neither sweep is adiabatic (see ``sweep_profiles.py``), so the
 final fidelity depends on the pulse area as well as on adiabatic following.
 
 Usage
 -----
-Run ``detuning_sweep.py`` first (it provides the cubic data), then
+If the config reuses data (``[reuse]``), run the producing script first; then
 
     uv run python scripts/sweep_bell_fidelity.py --config configs/sweep_bell_fidelity.toml
 """
@@ -128,8 +128,9 @@ def compute_fidelity(
         Bell-state fidelity (dimensionless).
     max_step_change : float
         max over V and output times of |F(dt) - F(check_factor dt)|
-        (dimensionless). For the O(dt^2) midpoint rule with check_factor = 2
-        the error at dt is about a third of this.
+        (dimensionless). With check_factor = 2 the error at dt is about this
+        change for the O(dt) left-point rule, and about a third of it for
+        the O(dt^2) midpoint rule.
 
     Raises
     ------
@@ -306,7 +307,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     reused: dict[str, str] = {}
     times = np.empty(0)
     for profile in cfg["sweep"]["profiles"]:
-        if profile in cfg["reuse"]:
+        if profile in cfg.get("reuse", {}):
             reused[profile] = cfg["reuse"][profile]
             times, fidelities[profile], max_changes[profile] = load_reusable(
                 profile, reused[profile], cfg, v_values

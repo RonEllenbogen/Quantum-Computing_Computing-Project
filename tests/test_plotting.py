@@ -13,6 +13,7 @@ from rydberg.plotting import (
     _as_math_roman,
     math_tick_labels,
     scale_fonts,
+    thin_log,
     thin_points,
     use_style,
 )
@@ -104,3 +105,25 @@ def test_thin_points_rejects_zero_stride() -> None:
     """A stride below 1 raises ValueError."""
     with pytest.raises(ValueError):
         thin_points(np.zeros(3), np.zeros(3), 0)
+
+
+def test_thin_log_keeps_nearest_point_per_target_and_both_ends() -> None:
+    """Points nearest a 0.5-decade grid from the smallest x are kept, plus both ends."""
+    x = np.array([1e-5, 1.6e-5, 3.2e-5, 1.1e-4, 2.9e-4, 1.2e-3, 2e-3])
+    kept_x, kept_y = thin_log(x, 2.0 * x, 2.0)
+    # Targets 1e-5, 10^-4.5, 1e-4, 10^-3.5, 1e-3 (2e-3 lies short of 10^-2.5).
+    np.testing.assert_array_equal(kept_x, [1e-5, 3.2e-5, 1.1e-4, 2.9e-4, 1.2e-3, 2e-3])
+    np.testing.assert_array_equal(kept_y, 2.0 * kept_x)
+
+
+def test_thin_log_keeps_original_order() -> None:
+    """Descending input stays descending."""
+    x = np.logspace(0.0, -4.0, 41)
+    kept_x, _ = thin_log(x, x, 1.0)
+    np.testing.assert_allclose(kept_x, np.logspace(0.0, -4.0, 5))
+
+
+def test_thin_log_rejects_nonpositive_density() -> None:
+    """A density of zero raises ValueError."""
+    with pytest.raises(ValueError):
+        thin_log(np.ones(3), np.ones(3), 0.0)

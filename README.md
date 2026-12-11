@@ -20,8 +20,6 @@ detuning $\Delta$ and phase $\phi$ drives each atom. Two atoms separated by $R$
 experience a van der Waals shift $\hbar V = C_6/R^6$ when both are in
 $|r\rangle$. In the basis $\{|00\rangle, |0r\rangle, |r0\rangle, |rr\rangle\}$:
 
-<!-- TODO: verify signs against handbook Eq. (5.4) -->
-
 $$
 \frac{H}{\hbar} = \frac{1}{2}
 \begin{pmatrix}
@@ -90,9 +88,14 @@ Run a single result with
 uv run python scripts/blockade_dynamics.py --config configs/blockade_dynamics.toml
 ```
 
-Run `make help` to list all tasks (`test`, `lint`, `typecheck`, `report`, ...).
+Run `make help` to list all tasks (`test`, `typecheck`, `figures`, `poster`, ...).
 
 ## Reproducing results
+
+`make figures` runs every script in dependency order (scripts that only plot
+saved data run after the scripts that produce it). The table lists the main
+results; [`scripts/README.md`](scripts/README.md) lists every script, config and
+output.
 
 | Figure | Script | Config |
 |---|---|---|
@@ -101,6 +104,9 @@ Run `make help` to list all tasks (`test`, `lint`, `typecheck`, `report`, ...).
 | Adiabatic cubic detuning sweep | `scripts/detuning_sweep.py` | `configs/detuning_sweep.toml` |
 | Linear vs cubic sweep profiles | `scripts/sweep_profiles.py` | `configs/sweep_profiles.toml` |
 | Time-step convergence | `scripts/timestep_convergence.py` | `configs/timestep_convergence.toml` |
+| Bell-state fidelity of the sweeps | `scripts/sweep_bell_fidelity.py`, `scripts/sweep_bell_overlay.py` | `configs/sweep_bell_fidelity.toml`, `configs/sweep_bell_overlay.toml` |
+| Trotter–Suzuki vs Runge–Kutta convergence | `scripts/timestep_convergence_bell.py`, `scripts/rk_tolerance_convergence.py`, `scripts/convergence_panels.py` | `configs/*convergence*.toml` |
+| Trajectory convergence | `scripts/trajectory_convergence.py` | `configs/trajectory_convergence.toml` |
 
 Each script saves its raw data to `results/data/` with metadata (config, git
 commit, timestamp, package version) and its figures to `results/figures/`.
@@ -129,56 +135,61 @@ Throughout the code: $\hbar = 1$, **time in μs**, and **frequencies as angular
 frequencies in rad/μs**. A Rabi frequency quoted as $\Omega/2\pi = 1$ MHz is
 therefore `Omega = 2 * np.pi * 1.0` in the code.
 
-## Roadmap
+## Status
 
-The milestone is built bottom-up. Each module gets tests before the next one
-builds on it.
-
-**Foundations**
-
-- [x] 1. `units.py`: conversions between MHz and rad/μs.
-- [x] 2. `states.py`: the basis states, $|\Psi^+\rangle$, populations, norm
-      and fidelity. Tests in `test_states.py`.
-- [x] 3. `hamiltonians.py`: single-atom and two-atom Hamiltonians. Tests in
-      `test_hamiltonians.py` cover hermiticity, the matrix elements, and the
-      $V = 0$ limit reducing to two independent atoms.
-
-**Part 1: time-independent Hamiltonian**
-
-- [ ] 4. `analytic.py`: closed-form solutions for $V = 0$ and for perfect
-      blockade ($|V| \gg |\Omega|$, a $\sqrt{2}\,\Omega$ oscillation between
-      $|00\rangle$ and $|\Psi^+\rangle$). Tests in `test_analytic.py`.
-- [ ] 5. `evolution/eigen.py`: the eigendecomposition propagator. Tests in
-      `test_evolution.py` check norm conservation, unitarity and agreement
-      with `scipy.linalg.expm`.
-- [ ] 6. `convergence.py`: error metrics such as residuals and the norm error.
-- [ ] 7. `configs/` + `scripts/blockade_dynamics.py`: reproduce the blockade
-      plot for $\Omega/2\pi = 1$ MHz and $V/2\pi$ from 0 to 100 MHz.
-- [ ] 8. `scripts/analytic_residuals.py`: residuals against both analytic
-      limits.
-
-**Part 2: time-dependent Hamiltonian**
-
-- [ ] 9. `protocols.py`: linear and cubic detuning sweeps $\Delta(t)$.
-- [ ] 10. `evolution/trotter.py`: Trotter–Suzuki stepping. Test that it
-      reproduces the eigendecomposition result for a constant Hamiltonian.
-- [ ] 11. `scripts/timestep_convergence.py`: find the largest $\delta t$ that
-      gives four significant figures. Mark its tests `convergence` and, if
-      long, `slow`.
-- [ ] 12. `scripts/detuning_sweep.py`: the cubic sweep with
-      $\Delta_\text{max}/2\pi = 50$ MHz and $t_\text{max} = 1$ μs, run at the
-      converged $\delta t$.
-- [ ] 13. `scripts/sweep_profiles.py`: compare the linear and cubic profiles.
-
-**Write-up**
-
-- [ ] 14. Embed the key figures under [Results](#results) and fill in the
-      report's `validation.tex` and `results.tex`.
-- [ ] 15. Choose and scope the extension.
+- [x] Part 1: time-independent Hamiltonian (eigendecomposition propagator,
+      blockade dynamics, residuals against both analytic limits).
+- [x] Part 2: time-dependent Hamiltonian (Trotter–Suzuki stepping, linear and
+      cubic sweeps, time-step convergence, Runge–Kutta cross-check).
+- [x] Formative poster.
+- [ ] Summative poster (in progress).
+- [ ] Extension (to be decided).
+- [ ] Report and presentation.
 
 ## Results
 
-<!-- Embed the PNGs from results/figures/ here once the scripts are written. -->
+All figures are produced by the scripts above; PDF versions for LaTeX sit next
+to the PNGs in [`results/figures/`](results/figures/).
+
+### Time-independent Hamiltonian
+
+**Rydberg blockade.** Starting from $|00\rangle$ with $\Omega/2\pi = 1$ MHz:
+$V = 0$ in blue, $V/2\pi$ up to 100 MHz in red (opacity increasing with $V$).
+As $V$ grows, $|rr\rangle$ is suppressed and the atoms oscillate between
+$|00\rangle$ and $|\Psi^+\rangle$ at the enhanced frequency $\sqrt{2}\,\Omega$.
+
+<p align="center"><img src="results/figures/blockade_dynamics.png" width="480" alt="Blockade dynamics"></p>
+
+**Validation against analytic limits.** (a) Maximum residual against the
+$V = 0$ and perfect-blockade solutions as a function of $V/\Omega$, with fitted
+log-log slopes. (b) Residual time traces: the $V = 0$ case agrees to round-off,
+while the blockade case shows the expected model error of the blockade
+approximation at finite $V$.
+
+<p align="center"><img src="results/figures/analytic_residuals.png" width="480" alt="Analytic residuals"></p>
+
+### Time-dependent Hamiltonian
+
+All runs start in $|00\rangle$ with $\Omega/2\pi = 1$ MHz and sweep the detuning
+from $-\Delta_\text{max}$ to $+\Delta_\text{max}$, with
+$\Delta_\text{max}/2\pi = 50$ MHz, over $t_\text{max} = 1$ μs.
+
+**Bell-state preparation: linear vs cubic sweep.** Population of
+$|\Psi^+\rangle$ for $V = 0$ and $V/2\pi = 100$ MHz, with $\phi = 0$ and
+left-point Trotter–Suzuki stepping at $\delta t = 10^{-5}$ μs. Orange curves
+are linear sweeps and blue curves are cubic sweeps; dashed curves use $V = 0$
+and solid curves use $V/2\pi = 100$ MHz.
+
+<p align="center"><img src="results/figures/sweep_bell_endpoints.png" width="560" alt="Bell-state population for linear and cubic sweeps"></p>
+
+**Numerical accuracy.** Maximum error $\epsilon_\text{max}$ in
+$P_{|\Psi^+\rangle}$ relative to a Trotter–Suzuki reference with
+$\delta t = 10^{-6}$ μs, against (a) the Trotter–Suzuki time step and (b) the
+Runge–Kutta (DOP853) tolerance. Orange data are linear sweeps and blue data are
+cubic sweeps; triangles mark $V = 0$ and circles $V/2\pi = 100$ MHz. The dashed
+line marks the four-significant-figure boundary.
+
+<p align="center"><img src="results/figures/convergence_panels_leftref.png" width="720" alt="Trotter-Suzuki and Runge-Kutta convergence"></p>
 
 ## Extension
 

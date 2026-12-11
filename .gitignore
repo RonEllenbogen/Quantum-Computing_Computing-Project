@@ -223,6 +223,9 @@ __marimo__/
 results/data/*
 !results/data/.gitkeep
 
+# --- Course materials (not redistributable; kept locally) ---
+resources/
+
 # --- LaTeX build artefacts ---
 *.aux
 *.bbl

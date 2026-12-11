@@ -39,6 +39,12 @@ accuracy of the reference.
 Which error is plotted is set by ``[criterion] metric`` in the config; all are
 saved.
 
+If the config has a ``[[cases]]`` list (each with ``label``, ``profile`` and
+``v_mhz``), the study is repeated for every case, each against its own
+reference, and all cases are drawn on one panel, coloured by sweep profile
+with a separate line style for V = 0. Otherwise the single case of the
+``[sweep]`` table is studied.
+
 Usage
 -----
     uv run python scripts/rk_tolerance_convergence.py --config configs/rk_tolerance_convergence.toml
@@ -59,7 +65,7 @@ from scipy.integrate import solve_ivp
 from rydberg.config import load_config
 from rydberg.convergence import max_abs_error, sig_fig_tolerance, subsample_to_grid
 from rydberg.evolution.trotter import evolve_trotter
-from rydberg.io import save_results
+from rydberg.io import load_results, save_results
 from rydberg.plotting import save_figure, thin_points, use_style
 from rydberg.protocols import SWEEP_PROFILES, TimeDependentHamiltonian, detuning_sweep_hamiltonian
 from rydberg.states import KET_00, PSI_PLUS, norm, overlap_mod_squared
@@ -79,14 +85,21 @@ def populations(states: NDArray[np.complex128]) -> RealArray:
     ).astype(np.float64)
 
 
-def build_hamiltonian(cfg: dict[str, Any]) -> tuple[TimeDependentHamiltonian, float]:
-    """Return the vectorised sweep Hamiltonian H(t) (rad/us) and t_max (us)."""
+def build_hamiltonian(
+    cfg: dict[str, Any], case: dict[str, Any] | None = None
+) -> tuple[TimeDependentHamiltonian, float]:
+    """Return the vectorised sweep Hamiltonian H(t) (rad/us) and t_max (us).
+
+    The sweep profile and V / 2pi (MHz) are taken from ``case`` (an entry of
+    ``[[cases]]``) if given, otherwise from the ``[sweep]`` table.
+    """
     sweep = cfg["sweep"]
+    source = sweep if case is None else case
     omega = mhz_to_angular(float(cfg["drive"]["omega_mhz"]))
     delta_max = mhz_to_angular(float(sweep["delta_max_mhz"]))
     t_max = float(sweep["t_max_us"])
-    v = mhz_to_angular(float(sweep["v_mhz"]))
-    shape = SWEEP_PROFILES[sweep["profile"]]
+    v = mhz_to_angular(float(source["v_mhz"]))
+    shape = SWEEP_PROFILES[source["profile"]]
     h = detuning_sweep_hamiltonian(
         omega, lambda t: shape(t, delta_max, t_max), float(cfg["drive"]["phi"]), v
     )
@@ -231,16 +244,18 @@ def plot_scan(
     reference_error: tuple[float, float],
     plot_cfg: dict[str, Any],
     ax: Axes | None = None,
+    series: dict[str, dict[str, Any]] | None = None,
 ) -> Figure:
     """Plot the error (and optionally norm drift) against tolerance.
 
     Parameters
     ----------
     tolerances : dict of str to numpy.ndarray
-        rtol = atol values per method (dimensionless).
+        rtol = atol values per series (dimensionless).
     scans : dict of str to dict
-        Output of :func:`tolerance_scan` per method. Only the methods in
-        ``plot_cfg["methods"]`` are drawn.
+        Output of :func:`tolerance_scan` per series. Without ``series`` the
+        keys are method names, and only the methods in ``plot_cfg["methods"]``
+        are drawn, coloured by ``plot_cfg["colours"]``.
     metric : str
         Error plotted: ``"trajectory"``, ``"bell_trajectory"`` or ``"final"``.
     threshold : float
@@ -253,6 +268,14 @@ def plot_scan(
     ax : matplotlib.axes.Axes, optional
         Axes to draw into, e.g. a panel of a combined figure. By default a new
         figure of size ``plot_cfg["figsize"]`` is made.
+    series : dict of str to dict, optional
+        For multi-case data (see :func:`load_case_scans`): per key of
+        ``scans``, its ``method``, ``profile``, ``v_mhz`` (V / 2pi, in MHz)
+        and ``label``. Series whose method is in ``plot_cfg["methods"]`` are
+        drawn, coloured by sweep profile (``plot_cfg["profile_colours"]``),
+        with line style ``plot_cfg["linestyle_v0"]`` (default solid) at V = 0
+        and, if ``plot_cfg`` sets ``marker_v0`` and ``marker_v``, those markers
+        for V = 0 and V != 0 in place of the method's marker.
 
     Returns
     -------
@@ -269,8 +292,23 @@ def plot_scan(
     else:
         fig = cast(Figure, ax.get_figure())
     methods = list(plot_cfg["methods"])
+    # (key, marker, colour, line style, label) of each drawn series.
+    drawn: list[tuple[str, str, str, str, str]] = []
+    if series is None:
+        drawn = [(m, plot_cfg["markers"][m], plot_cfg["colours"][m], "-",
+                  plot_cfg["error_label"].format(method=m)) for m in methods]
+    else:
+        for key, info in series.items():
+            if info["method"] in methods:
+                is_v0 = info["v_mhz"] == 0.0
+                style = plot_cfg.get("linestyle_v0", "-") if is_v0 else "-"
+                marker = plot_cfg["markers"][info["method"]]
+                if "marker_v0" in plot_cfg and "marker_v" in plot_cfg:
+                    marker = plot_cfg["marker_v0"] if is_v0 else plot_cfg["marker_v"]
+                drawn.append((key, marker, plot_cfg["profile_colours"][info["profile"]],
+                              style, info["label"]))
     if plot_cfg["show_tol_guide"]:
-        all_tols = np.concatenate([tolerances[m] for m in methods])
+        all_tols = np.concatenate([tolerances[key] for key, *_ in drawn])
         span = np.array([all_tols.min(), all_tols.max()])
         ax.loglog(span, span, color="black", linestyle=":", linewidth=0.8,
                   label=plot_cfg["guide_label"])
@@ -281,16 +319,15 @@ def plot_scan(
     if "edge_width" in plot_cfg:
         edge = {"markeredgecolor": tuple(plot_cfg["edge_colour"]),
                 "markeredgewidth": float(plot_cfg["edge_width"])}
-    for method in methods:
-        scan = scans[method]
-        c, m, ms = plot_cfg["colours"][method], plot_cfg["markers"][method], plot_cfg["markersize"]
-        ax.loglog(*thin_points(tolerances[method], scan[f"{metric}_error"], every), color=c, marker=m,
-                  markersize=ms, linewidth=1.0, **edge,
-                  label=plot_cfg["error_label"].format(method=method))
+    for key, m, c, style, label in drawn:
+        scan = scans[key]
+        ms = plot_cfg["markersize"]
+        ax.loglog(*thin_points(tolerances[key], scan[f"{metric}_error"], every), color=c, marker=m,
+                  markersize=ms, linewidth=1.0, linestyle=style, **edge, label=label)
         if plot_cfg["show_norm_drift"]:
-            ax.loglog(tolerances[method], scan["norm_drift"], color=c, marker=m, markersize=ms,
+            ax.loglog(tolerances[key], scan["norm_drift"], color=c, marker=m, markersize=ms,
                       markerfacecolor="white", linestyle="--", linewidth=0.7,
-                      label=f"{method} norm drift")
+                      label=f"{label} norm drift")
     ax.axhline(threshold, color=plot_cfg["colour_threshold"], linestyle="--", linewidth=0.8,
                label=plot_cfg["threshold_label"])
     if plot_cfg["show_reference_band"]:
@@ -305,6 +342,131 @@ def plot_scan(
     return fig
 
 
+def tolerance_grid(integ: dict[str, Any], method: str) -> RealArray:
+    """Return the scanned rtol = atol values of one method (dimensionless)."""
+    lo, hi = integ["log10_tol"][method]
+    n = int(round(abs(hi - lo) * int(integ["points_per_decade"]))) + 1
+    return np.logspace(lo, hi, n)
+
+
+def run_cases(cfg: dict[str, Any], config_path: Path) -> None:
+    """Run the reference and tolerance scans for every entry of ``[[cases]]``.
+
+    Each case (sweep profile and V) gets its own fine-step Trotter reference,
+    with the sampling rule ``[reference] method``, and its own tolerance scans.
+    The arrays are saved as ``case{i}_{method}_{key}`` and the per-case
+    reference error estimates and thresholds as the ``cases`` metadata, which
+    :func:`load_case_scans` reads back.
+
+    Parameters
+    ----------
+    cfg : dict
+        The full config, with a ``[[cases]]`` list of tables with ``label``,
+        ``profile`` and ``v_mhz`` (V / 2pi, in MHz).
+    config_path : pathlib.Path
+        Path of the config, stored with the data.
+    """
+    ref_sample = str(cfg["reference"].get("method", "midpoint"))
+    metric = cfg["criterion"]["metric"]
+    n_sig = int(cfg["criterion"]["n_sig"])
+    integ = cfg["integrators"]
+    arrays: dict[str, Any] = {}
+    meta_cases: list[dict[str, Any]] = []
+    for i, case in enumerate(cfg["cases"]):
+        h, t_max = build_hamiltonian(cfg, case)
+        ref_times, ref_pops, ref_errors = midpoint_reference(
+            h, t_max, int(cfg["reference"]["steps"]), ref_sample
+        )
+        p_ref_final = float(ref_pops[-1, 1])
+        thresholds = {"trajectory": 0.5 * 10.0**-n_sig, "bell_trajectory": 0.5 * 10.0**-n_sig,
+                      "final": sig_fig_tolerance(p_ref_final, n_sig)}
+        if metric not in thresholds:
+            raise ValueError(f"metric must be one of {sorted(thresholds)}, got {metric!r}.")
+        trunc, rnd = ref_errors[metric]
+        print(f"=== {case['label']} === {ref_sample} reference ({metric}): "
+              f"truncation ~{trunc:.2e}, round-off ~{rnd:.2e}")
+        for method in integ["methods"]:
+            tols = tolerance_grid(integ, method)
+            scan = tolerance_scan(h, t_max, method, tols, ref_times, ref_pops, int(integ["n_eval"]))
+            arrays[f"case{i}_{method}_tol"] = tols
+            for key, values in scan.items():
+                arrays[f"case{i}_{method}_{key}"] = values
+            errs = scan[f"{metric}_error"]
+            passing = tols[errs <= thresholds[metric]]
+            print(f"  {method}: {metric} error {errs.max():.2e} (tol {tols[0]:.0e}) to "
+                  f"{errs.min():.2e}; loosest passing tol "
+                  + (f"{passing.max():.1e}" if passing.size else "none"))
+        meta_cases.append({"label": case["label"], "profile": case["profile"],
+                           "v_mhz": float(case["v_mhz"]), "p_ref_final": p_ref_final,
+                           "reference_error_estimates": ref_errors, "thresholds": thresholds})
+
+    save_results(
+        cfg["output"]["data"], arrays,
+        metadata={"config_path": str(config_path), "config": cfg, "cases": meta_cases},
+    )
+    tolerances, scans, series, threshold, ref_band = load_case_scans(cfg["output"]["data"])
+    use_style()
+    fig = plot_scan(tolerances, scans, metric, threshold, ref_band, cfg["plot"], series=series)
+    pdf_path, _ = save_figure(fig, cfg["output"]["figure"])
+    print(f"Wrote {pdf_path} and {cfg['output']['data']}.npz")
+
+
+def load_case_scans(
+    path: str,
+) -> tuple[dict[str, RealArray], dict[str, dict[str, RealArray]], dict[str, dict[str, Any]],
+           float, tuple[float, float]]:
+    """Read multi-case output of :func:`run_cases` in the form :func:`plot_scan` takes.
+
+    Parameters
+    ----------
+    path : str
+        Path (stem) of the saved data.
+
+    Returns
+    -------
+    tolerances : dict of str to numpy.ndarray
+        rtol = atol values per series (dimensionless); a series is one
+        (case, method) pair, keyed ``"{label} | {method}"``.
+    scans : dict of str to dict of str to numpy.ndarray
+        Saved errors per series, keyed as in :func:`tolerance_scan`.
+    series : dict of str to dict
+        ``method``, ``profile``, ``v_mhz`` (MHz) and ``label`` per series.
+    threshold : float
+        4 s.f. threshold of the saved metric (dimensionless); the largest
+        over cases (they differ only for the ``final`` metric).
+    reference_band : tuple of float
+        (truncation, round-off) such that the band from the smallest
+        truncation estimate to the largest truncation + round-off over the
+        cases' references is (truncation, truncation + round-off).
+
+    Raises
+    ------
+    ValueError
+        If the data were not written by :func:`run_cases`.
+    """
+    arrays, meta = load_results(path)
+    if "cases" not in meta:
+        raise ValueError(f"{path} holds single-case data; it has no 'cases' metadata.")
+    metric = str(meta["config"]["criterion"]["metric"])
+    tolerances: dict[str, RealArray] = {}
+    scans: dict[str, dict[str, RealArray]] = {}
+    series: dict[str, dict[str, Any]] = {}
+    for i, case in enumerate(meta["cases"]):
+        for method in meta["config"]["integrators"]["methods"]:
+            key = f"{case['label']} | {method}"
+            prefix = f"case{i}_{method}_"
+            tolerances[key] = arrays[f"{prefix}tol"]
+            scans[key] = {k[len(prefix):]: v for k, v in arrays.items()
+                          if k.startswith(prefix) and k != f"{prefix}tol"}
+            series[key] = {"method": method, "profile": case["profile"],
+                           "v_mhz": float(case["v_mhz"]), "label": f"{method}, {case['label']}"}
+    bands = [case["reference_error_estimates"][metric] for case in meta["cases"]]
+    lower = min(float(t) for t, _ in bands)
+    upper = max(float(t) + float(r) for t, r in bands)
+    threshold = max(float(case["thresholds"][metric]) for case in meta["cases"])
+    return tolerances, scans, series, threshold, (lower, upper - lower)
+
+
 def main(argv: Sequence[str] | None = None) -> None:
     """Run the reference and the tolerance scans, save the data and write the figure."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -312,6 +474,9 @@ def main(argv: Sequence[str] | None = None) -> None:
     args = parser.parse_args(argv)
     cfg = load_config(args.config)
     np.random.seed(int(cfg["seed"]))  # fixed seed (nothing here is random yet)
+    if "cases" in cfg:
+        run_cases(cfg, args.config)
+        return
 
     h, t_max = build_hamiltonian(cfg)
     ref_sample = str(cfg["reference"].get("method", "midpoint"))   # sampling rule of the reference
@@ -347,9 +512,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     scans: dict[str, dict[str, RealArray]] = {}
     arrays: dict[str, Any] = {}
     for method in integ["methods"]:
-        lo, hi = integ["log10_tol"][method]
-        n = int(round(abs(hi - lo) * int(integ["points_per_decade"]))) + 1
-        tolerances[method] = np.logspace(lo, hi, n)
+        tolerances[method] = tolerance_grid(integ, method)
         scans[method] = tolerance_scan(h, t_max, method, tolerances[method], ref_times,
                                        ref_pops, int(integ["n_eval"]))
         arrays[f"{method}_tol"] = tolerances[method]

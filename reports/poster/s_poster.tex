@@ -47,11 +47,11 @@
 % Title
 % ====================
 
-\title{Atomic Qubit Dynamics}
+\title{Preparing Bell States with Rydberg Atoms}
 
-\author{Department of Physics, Durham University}
+\author{Ron Ellenbogen}
 
-\institute[shortinst]{Atomic qubits are frequently used in quantum computation. This investigation explores their dynamics.}
+\institute[shortinst]{Department of Physics, Durham University}
 
 % ====================
 % Footer (optional)
@@ -86,11 +86,12 @@
 \separatorcolumn
 
 \begin{column}{\colwidth}
+  \vspace*{-1.4cm}
 
-  \begin{block}{1.}
+  \begin{block}{1. Two Rydberg Qubits}
 
     Quantum computing is expected by many to revolutionise society through areas such as
-    cryptography, drug and materials research, optimisation and more. It works by entangling quantum bits (qubits)
+    cryptography, drug and materials research, optimisation and more~\cite{Montanaro2016}. It works by entangling quantum bits (qubits)
     in useful ways. This investigation probes the dynamics of a two-qubit system composed of atoms with a
     low-excited state, $|0\rangle$,
     and a high-excited state, $|r\rangle$, with large principal quantum number such as $n>50$ known as a \textbf{Rydberg state},
@@ -99,7 +100,7 @@
     The system's interaction with this field is \textbf{symmetric} under particle-exchange. As a result,
     in the orthonormal bi-atomic basis, \{$|00\rangle, |\Psi^+\rangle, |rr\rangle, |\Psi^-\rangle$\}, where
     $|\Psi^+ \rangle = \frac{1}{\sqrt{2}}(|0r\rangle + |r0\rangle)$ and $|\Psi^- \rangle = \frac{1}{\sqrt{2}}(|0r\rangle - |r0\rangle)$
-    are maximally entangled Bell states, the antisymmetric $|\Psi^-\rangle$ basis state is entirely \textbf{decoupled} from the three
+    are \textbf{maximally entangled Bell states}, the antisymmetric $|\Psi^-\rangle$ basis state is entirely \textbf{decoupled} from the three
     symmetric basis states, restricting the system to the subspace spanned by \{$|00\rangle, |\Psi^+\rangle, |rr\rangle$\}, with
     Hamiltonian
     \begin{equation}
@@ -115,7 +116,7 @@
     initial EM wave phase, $\Delta=\omega - \omega_0$
     is the \textbf{detuning} between the EM wave and the
     transition's natural frequency $\omega_0$, and $\Omega$
-    is the Rabi frequency which characterises the coupling between the atomic transition and the field. This study compares
+    is the \textbf{Rabi frequency} which characterises the coupling between the atomic transition and the field ~\cite{Jaksch2000}. This study compares
     sweeping $\Delta$ through resonance with linear and cubic profiles for preparing a $|\Psi^+\rangle$ state from $|00\rangle$,
     known as \textbf{adiabatic state preparation (ASP)}.
 
@@ -168,13 +169,14 @@
 \separatorcolumn
 
 \begin{column}{\colwidth}
+  \vspace*{-1.4cm}
 
   \begin{block}{2. Time Evolution}
     \begin{equation}
       \Delta_{\mathrm{linear}}(t) = 2\Delta_{\mathrm{max}}\,\frac{t - t_{\mathrm{max}}/2}{t_{\mathrm{max}}},\,
       \Delta_{\mathrm{cubic}}(t) = 8\Delta_{\mathrm{max}}\left(\frac{t - t_{\mathrm{max}}/2}{t_{\mathrm{max}}}\right)^{3}
     \end{equation}
-    ASP was simulated for these linear and cubic $\Delta$ sweeps with
+    ASP was simulated for these \textbf{linear and cubic} $\Delta$ sweeps with
     $t_{\mathrm{max}}=1$ $\mu$s and $\Delta_{\mathrm{max}} / 2\pi
     =50$ MHz.
     \textbf{Trotter-Suzuki} decomposition, where
@@ -184,22 +186,29 @@
     \end{equation}
     is applied iteratively over timesteps $\delta t$, was used to numerically evolve the system, and should converge
     on the exact solution in the limit $\delta t \to 0$. The exponential is computed exactly using diagonalisation.
-    While Eq. \ref{eq:trot-suz} uses left-endpoint evaluation of $H_{\mathrm{int}}$,
-    midpoint evaluation is also used by substituting $H_{\mathrm{int}}(t+\frac{\delta t}{2})$ for $H_{\mathrm{int}}(t)$. The population of
+    The population of
     $|\Psi^+\rangle$
     is evaluated at each discretised $t$ by computing $P_{|\Psi^+\rangle}=|\langle \Psi^+ | \Psi(t) \rangle|^2$.
 
 
   \end{block}
 
-  \begin{block}{3. Results}
+  \begin{block}{3. Results and Further Work}
     \begin{figure}
       \centering
       \includegraphics[width=\linewidth]{../../results/figures/sweep_bell_endpoints.pdf}
       \caption{$|\Psi^+\rangle$ population dynamics starting from $|00\rangle$ with $\Omega / 2 \pi = 1$ MHz,
-       $V/2\pi=0$ and $100$ MHz, and $\phi_{\mathrm{L}}=0$. Orange curves are linear sweeps and blue curves are cubic sweeps.
+       $V/2\pi=0$ and $100$ MHz, $\phi_{\mathrm{L}}=0$, and $\delta t=10^{-5}\,\mu$s. Orange curves are linear sweeps and blue curves are cubic sweeps.
        Dashed curves use $V=0$ MHz and solid curves use $V/2\pi=100$ MHz.}
+      \label{fig: pops}
     \end{figure}
+    At $t_{\mathrm{max}}$, the linear sweeps achieved $|\Psi^+\rangle$ populations of $0.1830$ ($V=0$ MHz)
+    and $0.1921$ ($V/2\pi=100$ MHz) while the cubic sweeps reached $0.3035$ ($V=0$ MHz) and $\mathbf{0.9985}$
+    ($V/2\pi=100$ MHz). The linear sweeps reach lower populations due to their \textbf{low adiabaticity}. For
+    the cubic sweep at $V=0$ MHz, population rises then settles to a constant value, since $|rr\rangle$ is
+    the ground state at $t_{\mathrm{max}}$. At $V/2\pi=100$ MHz, $|rr\rangle$ is \textbf{pushed off
+    resonance}, leaving $|\Psi^+\rangle$ as the ground state at $t_{\mathrm{max}}$, allowing the ASP to
+    transfer nearly \textbf{all population}.
   \end{block}
 
 
@@ -209,20 +218,30 @@
 \separatorcolumn
 
 \begin{column}{\colwidth}
-
-  \begin{block}{4. Convergence}
+  \begin{contblock}
+    In conclusion, a cubic sweep prepares the $|\Psi^+\rangle$ state with higher population than a linear
+    sweep. Future work may optimise the cubic sweep for quicker preparation.
+  \end{contblock}
+  \begin{block}{4. Numerical Accuracy}
     \begin{figure}
       \centering
       \includegraphics[width=\linewidth]{../../results/figures/convergence_panels_leftref.pdf}
       \caption{Maximum error $\epsilon_{\mathrm{max}}$ in $P_{|\Psi^+\rangle}$ relative to the Trotter-Suzuki
-      ($\delta t=10^{-6}\,\mu$s) reference vs (a) Trotter-Suzuki time step and (b) Runge-Kutta (DOP853) tolerance. In (a):
-      The orange data correspond to linear sweeps and the blue to cubic sweeps.}
+      ($\delta t=10^{-6}\,\mu$s) reference vs (a) Trotter-Suzuki time step and (b) Runge-Kutta (DOP853) tolerance.
+      The orange data correspond to linear sweeps and the blue to cubic sweeps. The triangular markers correspond to $V=0$ MHz
+      and the circular to $V/2\pi=100$ MHz. The dashed line marks the four significant figure boundary.}
     \end{figure}
+    In all four cases, $\epsilon_{\mathrm{max}}$ shrinks \textbf{proportionally} to $\delta t$, as expected for left-point Trotter-Suzuki
+    stepping,
+    with fitted slopes ranging from $1.00$ to $1.03$, thus the method converges to the exact solution~\cite{Hochbruck2003}. The
+    worst-case error (linear sweep, $V/2\pi=100$ MHz) reaches four significant figures at $\delta t=1.65\times10^{-5}\,\mu$s,
+    larger than that used in Fig. \ref{fig: pops}. The error using DOP853 decreases with shrinking tolerance before plateauing
+    at about $\epsilon_{\mathrm{max}}=2\times10^{-6}$, likely the reference's own error. \textbf{Two unrelated methods agree} more closely
+    than four significant figures requires, so the reference can be trusted.
   \end{block}
   \begin{block}{References}
 
-    \nocite{*}
-    \footnotesize{\bibliographystyle{plain}\bibliography{poster}}
+    \footnotesize{\bibliographystyle{unsrt}\bibliography{poster}}
     Generative AI was used for debugging assistance in the simulation program.
 
   \end{block}

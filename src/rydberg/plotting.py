@@ -108,6 +108,42 @@ def thin_points(
     return x[keep], y[keep]
 
 
+def thin_log(
+    x: NDArray[np.float64], y: NDArray[np.float64], per_decade: float
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """Keep about ``per_decade`` points per decade of ``x``, evenly spaced in log x.
+
+    For data whose x values are not evenly spaced in log x, so that thinning
+    by stride (:func:`thin_points`) leaves uneven gaps on a log axis. Targets
+    are placed every 1 / ``per_decade`` decades from the smallest x upwards,
+    and the point nearest (in log x) to each target is kept, together with
+    both ends of the range.
+
+    Parameters
+    ----------
+    x : numpy.ndarray
+        Positive x coordinates (any units).
+    y : numpy.ndarray
+        y coordinates (any units), of the same length.
+    per_decade : float
+        Number of targets per decade of x; must be positive.
+
+    Returns
+    -------
+    tuple of numpy.ndarray
+        The kept ``x`` and ``y``, in their original order.
+    """
+    if not per_decade > 0:
+        raise ValueError(f"per_decade must be positive, got {per_decade}.")
+    log_x = np.log10(np.asarray(x, dtype=np.float64))
+    lo, hi = float(np.min(log_x)), float(np.max(log_x))
+    n_targets = int(np.floor((hi - lo) * per_decade + 1e-9)) + 1
+    targets = lo + np.arange(n_targets) / per_decade
+    nearest = np.abs(log_x[None, :] - targets[:, None]).argmin(axis=1)
+    keep = np.unique(np.concatenate([nearest, [np.argmin(log_x), np.argmax(log_x)]]))
+    return x[keep], y[keep]
+
+
 def _as_math_roman(label: str) -> str:
     """Return a tick label rewritten as upright maths, e.g. "0.5" -> "$\\mathrm{0.5}$".
 

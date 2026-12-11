@@ -6,7 +6,7 @@
 #
 # solve_ivp chooses its own step sizes to keep the estimated local error per step below
 # atol + rtol * |y|, so its convergence is shown against the tolerance (rtol = atol = tol here),
-# not against a step size. Each run is compared with an independent fine-step midpoint Trotter
+# not against a step size. Each run is compared with an independent fine-step left-point Trotter
 # reference; the error of that reference is itself estimated by Richardson extrapolation.
 
 seed = 3561   # fixed random seed (no randomness is used at present)
@@ -18,20 +18,36 @@ phi = 0.0
 [sweep]
 delta_max_mhz = 50.0
 t_max_us = 1.0
+
+# The four curves of the poster's Fig. 1 (sweep_bell_endpoints), as in
+# timestep_convergence_leftref.toml. Each case gets its own reference and tolerance scans.
+[[cases]]
+label = "cubic, V/2pi = 100 MHz"
 profile = "cubic"
 v_mhz = 100.0
 
+[[cases]]
+label = "linear, V/2pi = 100 MHz"
+profile = "linear"
+v_mhz = 100.0
+
+[[cases]]
+label = "cubic, V = 0"
+profile = "cubic"
+v_mhz = 0.0
+
+[[cases]]
+label = "linear, V = 0"
+profile = "linear"
+v_mhz = 0.0
+
 [reference]
-# Midpoint Trotter reference with this many steps (dt_ref = t_max / n). Its truncation error
-# is estimated from the run with half as many steps, |P(n) - P(n/2)| / (2^2 - 1), and its
-# round-off from its norm drift (each step is unitary to round-off). At 1e6 steps round-off
-# dominates (~5e-11, growing linearly with n); both are far below the 4 s.f. threshold.
+# Left-point Trotter reference with this many steps (dt_ref = t_max / n). Its truncation error
+# is estimated from the run with half as many steps, |P(n) - P(n/2)| / (2^1 - 1), and its
+# round-off from its norm drift (each step is unitary to round-off). At 1e6 steps truncation
+# dominates (~2.5e-6 for the cubic sweep at V/2pi = 100 MHz); both are below the 4 s.f. threshold.
 method = "left"   # sampling rule of the reference (left-point; Richardson order 1)
-steps = 1000000
-# Sweep profiles for which the reference error is also estimated and saved (same drive, V and
-# steps; the scanned profile above is reused). Panel (a) of convergence_panels draws the band
-# for the references of both sweeps it compares against.
-error_profiles = ["cubic"]
+steps = 1000000   # the same runs as the references of timestep_convergence_leftref.toml
 
 [integrators]
 # Adaptive Runge-Kutta methods of scipy.integrate.solve_ivp and their tolerance ranges,
@@ -66,7 +82,13 @@ show_norm_drift = false      # reference-free RK error measure (tracks the popul
 show_tol_guide = false       # error = tol line (global error exceeds tol at loose tolerances)
 xlabel = 'Tolerance (relative $=$ absolute)'
 ylabel = { final = '$|P_{|\Psi^+\rangle}(t_{\max}) - P_{|\Psi^+\rangle,\,\rm ref}|$', trajectory = '$\max_t\,|P(t) - P_{\rm ref}(t)|$', bell_trajectory = '$\max_t\,|P_{|\Psi^+\rangle}(t) - P_{|\Psi^+\rangle,\,\rm ref}(t)|$' }
-colours = { RK45 = "#D55E00", DOP853 = "#0072B2" }   # Okabe-Ito vermilion, blue
+colours = { RK45 = "#D55E00", DOP853 = "#0072B2" }   # Okabe-Ito vermilion, blue (single-case runs)
+# With [[cases]], colour marks the sweep and marker shape the interaction (triangles V = 0,
+# circles V/2pi = 100 MHz; all lines solid), as in timestep_convergence_bell_leftref.toml.
+profile_colours = { linear = "#D55E00", cubic = "#0072B2" }
+linestyle_v0 = "-"
+marker_v0 = "^"
+marker_v = "o"
 markers = { RK45 = "o", DOP853 = "s" }
 markersize = 4
 colour_threshold = "#555555"

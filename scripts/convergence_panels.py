@@ -28,7 +28,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.figure import Figure
 from numpy.typing import NDArray
-from rk_tolerance_convergence import plot_scan
+from rk_tolerance_convergence import load_case_scans, plot_scan
 from timestep_convergence_bell import load_errors, plot_convergence
 
 from rydberg.config import load_config
@@ -66,6 +66,8 @@ def load_rk_scan(
     """
     arrays, meta = load_results(rk_cfg["output"]["data"])
     metric = str(meta["config"]["criterion"]["metric"])
+    if "cases" in meta:
+        raise ValueError("Multi-case Runge-Kutta data: read it with load_case_scans.")
     tolerances: dict[str, RealArray] = {}
     scans: dict[str, dict[str, RealArray]] = {}
     for method in meta["config"]["integrators"]["methods"]:
@@ -79,7 +81,8 @@ def load_rk_scan(
 
 
 def trotter_reference_band(
-    rk_cfg: dict[str, Any], trotter_cfg: dict[str, Any], profiles: Sequence[str], metric: str
+    rk_cfg: dict[str, Any], trotter_cfg: dict[str, Any], cases: dict[str, dict[str, Any]],
+    metric: str,
 ) -> tuple[float, float]:
     """Return the error band of the references that panel (a) compares against.
 
@@ -91,8 +94,9 @@ def trotter_reference_band(
     ----------
     rk_cfg, trotter_cfg : dict
         Configs of ``rk_tolerance_convergence.py`` and ``timestep_convergence_bell.py``.
-    profiles : sequence of str
-        Sweep profiles plotted in panel (a).
+    cases : dict of str to dict
+        ``profile`` and ``v_mhz`` (V / 2pi, in MHz) of each case plotted in
+        panel (a), as returned by ``load_errors``.
     metric : str
         Error measure of panel (a).
 
@@ -107,6 +111,9 @@ def trotter_reference_band(
     ValueError
         If the references differ or a profile's estimate was not saved.
     """
+    if "cases" in rk_cfg:
+        raise ValueError("The panel (a) reference band needs single-case Runge-Kutta data; "
+                         "set trotter_reference_band = false.")
     _, rk_meta = load_results(rk_cfg["output"]["data"])
     _, trotter_meta = load_results(trotter_cfg["input"]["data"])
     rk_run, tr_run = rk_meta["config"], trotter_meta["config"]
@@ -118,9 +125,8 @@ def trotter_reference_band(
             ("t_max_us", rk_run["sweep"]["t_max_us"], tr_run["sweep"]["t_max_us"]),
         ] if a != b
     ]
-    v_by_label = {case["label"]: case["v_mhz"] for case in tr_run["cases"]}
-    if any(v_by_label[trotter_cfg["input"]["labels"][p]] != rk_run["sweep"]["v_mhz"]
-           for p in profiles):
+    profiles = sorted({case["profile"] for case in cases.values()})
+    if any(case["v_mhz"] != rk_run["sweep"]["v_mhz"] for case in cases.values()):
         mismatches.append("v_mhz")
     if mismatches:
         raise ValueError(f"Panel (a) and (b) references differ in: {', '.join(mismatches)}.")
@@ -157,7 +163,12 @@ def plot_panels(trotter_cfg: dict[str, Any], rk_cfg: dict[str, Any], plot_cfg: d
     ValueError
         If the y axis is shared but the panels plot different error measures.
     """
-    tolerances, scans, rk_metric, threshold, ref_error = load_rk_scan(rk_cfg)
+    series: dict[str, dict[str, Any]] | None = None
+    if "cases" in rk_cfg:
+        tolerances, scans, series, threshold, ref_error = load_case_scans(rk_cfg["output"]["data"])
+        rk_metric = str(rk_cfg["criterion"]["metric"])
+    else:
+        tolerances, scans, rk_metric, threshold, ref_error = load_rk_scan(rk_cfg)
     trotter_metric = trotter_cfg["input"]["metric"]
     if plot_cfg["share_y"] and rk_metric != trotter_metric:
         raise ValueError(
@@ -169,16 +180,16 @@ def plot_panels(trotter_cfg: dict[str, Any], rk_cfg: dict[str, Any], plot_cfg: d
         1, 2, figsize=tuple(plot_cfg["figsize"]), sharey=bool(plot_cfg["share_y"]),
         gridspec_kw={"width_ratios": plot_cfg["width_ratios"]},
     )
-    dts, errors, trotter_thresholds, limits = load_errors(trotter_cfg["input"])
+    dts, errors, trotter_thresholds, limits, cases = load_errors(trotter_cfg["input"])
     rk_plot = {**rk_cfg["plot"], **plot_cfg["rk"]}
-    plot_convergence(dts, errors, limits, trotter_cfg["input"]["methods"], trotter_metric,
+    plot_convergence(dts, errors, limits, cases, trotter_cfg["input"]["methods"], trotter_metric,
                      {**trotter_cfg["plot"], **plot_cfg["trotter"]}, ax=ax_a)
-    plot_scan(tolerances, scans, rk_metric, threshold, ref_error, rk_plot, ax=ax_b)
+    plot_scan(tolerances, scans, rk_metric, threshold, ref_error, rk_plot, ax=ax_b, series=series)
     for tol in sorted(set(trotter_thresholds.values())):
         ax_a.axhline(tol, color=rk_plot["colour_threshold"], linestyle="--", linewidth=0.8)
     if plot_cfg["trotter_reference_band"]:
         # Same style as the band plot_scan draws in (b).
-        ax_a.axhspan(*trotter_reference_band(rk_cfg, trotter_cfg, list(dts), trotter_metric),
+        ax_a.axhspan(*trotter_reference_band(rk_cfg, trotter_cfg, cases, trotter_metric),
                      color=rk_plot["colour_reference"], alpha=0.3, linewidth=0)
 
     # The panel legends are replaced by (at most) one figure legend, in the configured order.

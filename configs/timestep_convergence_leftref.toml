@@ -24,7 +24,8 @@ phi = 0.0
 delta_max_mhz = 50.0
 t_max_us = 1.0
 
-# Only the two V/2pi = 100 MHz cases plotted on the poster.
+# The four curves of the poster's Fig. 1 (sweep_bell_endpoints): both sweeps at V = 0 and
+# V/2pi = 100 MHz. The first case is the one drawn by this script's own figure.
 [[cases]]
 label = "cubic, V/2pi = 100 MHz"
 profile = "cubic"
@@ -34,6 +35,16 @@ v_mhz = 100.0
 label = "linear, V/2pi = 100 MHz"
 profile = "linear"
 v_mhz = 100.0
+
+[[cases]]
+label = "cubic, V = 0"
+profile = "cubic"
+v_mhz = 0.0
+
+[[cases]]
+label = "linear, V = 0"
+profile = "linear"
+v_mhz = 0.0
 
 [numerics]
 n_sig = 4

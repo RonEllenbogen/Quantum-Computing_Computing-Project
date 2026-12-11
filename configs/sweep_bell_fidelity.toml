@@ -1,7 +1,8 @@
 # Parameters for: Bell-state fidelity vs time for linear and cubic detuning sweeps, V = 0 ... V_max (poster).
 # Units: hbar = 1, time in us, frequencies as angular frequencies in rad/us.
 # Frequencies below are given as f = omega / 2pi in MHz and converted in the script.
-# The cubic panel is identical to the P(|Psi+>) panel of detuning_sweep.py; its data are reused.
+# Both sweeps are computed here with left-point sampling (handbook Eq. 5.7 as written), so the
+# data are not shared with detuning_sweep.py (midpoint sampling).
 
 seed = 3561   # fixed random seed (no randomness is used at present)
 
@@ -17,18 +18,22 @@ t_max_us = 1.0
 [interaction]
 v_min_mhz = 0.0   # V / 2pi, linearly spaced from min to max inclusive
 v_max_mhz = 100.0
-n_v = 1001        # must match detuning_sweep.toml for the reused data
+n_v = 1001        # V step 0.1 MHz (the families figure draws every v_stride-th V)
 
 [numerics]
-sample = "midpoint"   # H sampled at the middle of each step: global error O(dt^2)
-n_steps = 10000       # dt = 1e-4 us; same as detuning_sweep.toml
+sample = "left"       # H sampled at the start of each step (Eq. 5.7 as written): global error O(dt)
+# dt = 1e-5 us. timestep_convergence_leftref finds the largest left-point dt meeting 4 s.f. in
+# P_Psi+(t) (max over t of the error <= 0.5e-4) to be 1.65e-5 us for the hardest of the four
+# poster cases (linear, V/2pi = 100 MHz); 2.1e-5, 1.9e-5 and 2.6e-5 us for cubic at 100 MHz,
+# linear at 0 and cubic at 0. n_steps / check_factor must be a multiple of n_saved_times - 1.
+n_steps = 100000
 check_factor = 2      # also run with dt * check_factor; report max |F(dt) - F(check dt)|
 
 [reuse]
 # Profiles whose data already exist, as the path of a save_results output. They are
 # reused only if their stored config matches this one (checked in the script);
-# run the producing script first. Profiles not listed here are computed.
-cubic = "results/data/detuning_sweep"
+# run the producing script first. Profiles not listed here are computed. Empty: the
+# midpoint data of detuning_sweep.py do not match the left-point sampling used here.
 
 [output]
 data = "results/data/sweep_bell_fidelity"

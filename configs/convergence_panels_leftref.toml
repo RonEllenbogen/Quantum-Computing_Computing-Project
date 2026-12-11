@@ -32,10 +32,11 @@ show_legend = false     # the caption identifies the series; panel titles stay
 # saved estimates). Off for the poster, with the band in (b) (plot.rk.show_reference_band).
 trotter_reference_band = false
 # Figure legend above both panels, filled column by column. Entries are numbered in the order of
-# the panel legends: (a) 0 Left Linear, 1 Midpoint Linear, 2 Left Cubic, 3 Midpoint Cubic,
-# 4 4 s.f. limit; (b) 5 DOP853, 6 4 s.f. threshold, 7 Reference error. Entry 4 is left out:
-# the highlighted markers sit on the threshold line, which the caption explains.
-legend_order = [0, 1, 2, 3, 5, 6, 7]
+# the panel legends: (a) 0-3 Left, {Linear, Cubic} x {V = 0, V/2pi = 100 MHz} (the order of
+# timestep_convergence_bell_leftref's cases), 4 4 s.f. limit; (b) 5-8 DOP853 for the same four
+# cases, 9 4 s.f. threshold. Entries 4-8 are left out: the (b) series repeat the (a) colours and
+# markers, and the highlighted markers sit on the threshold line, which the caption explains.
+legend_order = [0, 1, 2, 3, 9]
 legend_ncol = 4
 legend_fontsize = 10
 
@@ -43,13 +44,16 @@ legend_fontsize = 10
 # Short y label for the poster; the full definition, max_t |P_Psi+(t) - P_Psi+,ref(t)|, is in
 # the poster caption. Shared by (b) (share_y). Keys are error measures, as in the script's ylabel.
 ylabel = { trajectory = '$\epsilon_{\mathrm{max}}$', bell_trajectory = '$\epsilon_{\mathrm{max}}$', final = '$\epsilon_{\mathrm{max}}$' }
-legend_order = [0, 1, 2]   # natural order, so the figure legend indices above apply
-# Thinned for the poster: only every third dt is plotted, joined by a thin line, so the points
-# do not merge into bands and the large 4 s.f. markers stand out. Highlight size scales with
+legend_order = [0, 1, 2, 3, 4]   # natural order, so the figure legend indices above apply
+# Thinned for the poster, joined by a thin line, so the points do not merge into bands. Two
+# dt per decade, evenly spaced in log dt (the scanned dt are
+# not), gives the same on-screen spacing as (b): (a) spans 4 decades and (b) 8 at equal width,
+# and (b) plots every second of its 2-per-decade tolerances. Highlight size scales with
 # font_scale (this figure is shrunk ~1.57x more than the others on the poster).
 line_width = 1.0
-marker_every = 2   # every second dt
-markersize = 4.5
+points_per_decade = 2   # replaces marker_every
+markersize = 5.5
+show_limits = false   # no enlarged markers at the largest dt meeting 4 s.f. (timestep_convergence.py prints them)
 highlight_markersize = 12
 
 [plot.rk]
@@ -58,7 +62,7 @@ xlabel = "Tolerance\n(relative = absolute)"   # two lines: at the scaled font si
 # Matched to (a): same marker size, line width (1.0 pt, set in the script) and light marker
 # edge. Only every second tolerance is plotted: the trend is a straight line, so half the
 # points show it just as well.
-markersize = 4.5
+markersize = 5.5
 marker_every = 2
 edge_colour = [0.0, 0.0, 0.0, 0.35]   # RGBA, as edge_colour in timestep_convergence_bell
 edge_width = 0.4
