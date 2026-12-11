@@ -1,0 +1,63 @@
+# Parameters for: Trotter-Suzuki and Runge-Kutta convergence side by side (poster).
+# Units: time in us. No new numerics: the data are read from the outputs of
+# timestep_convergence.py (via timestep_convergence_bell.toml) and rk_tolerance_convergence.py,
+# which must be run first. Each panel is drawn by its own script's plotting function with that
+# script's plot table; the entries of the trotter and rk sub-tables below override it here only.
+
+seed = 3561   # fixed random seed (no randomness is used at present)
+
+[input]
+trotter_config = "configs/timestep_convergence_bell.toml"
+rk_config = "configs/rk_tolerance_convergence.toml"
+
+[output]
+figure = "convergence_panels"
+
+[plot]
+style = ["poster", "poster_font"]   # style sheets applied in order on top of "publication"
+math_tick_labels = true   # tick numbers as upright maths (Latin Modern), as numbers in the poster text
+# Font sizes are multiplied by this. On the poster every figure is fitted to the column width, so
+# this figure's fonts must be scaled by (its saved width) / (sweep_bell_endpoints' saved width)
+# for its text to appear the same size. Saved widths (PDF MediaBox) are 515 vs 328 pt, ratio 1.57;
+# with 1.56 the text appears at 99% of the endpoints figure's size. The saved width grows a little
+# with the font size (labels near the edges), so re-check if either figure's figsize changes.
+font_scale = 1.56
+figsize = [7.0, 3.6]    # inches (no legend; [7.0, 4.0] with show_legend)
+width_ratios = [1.0, 1.0]
+titles = ["(a) Trotter–Suzuki", "(b) Runge–Kutta (DOP853)"]
+share_y = true          # both panels plot the same error measure against the same reference
+show_legend = false     # the caption identifies the series; panel titles stay
+# Grey band of the estimated reference error in (a) (both sweeps; from rk_tolerance_convergence's
+# saved estimates). Off for the poster, with the band in (b) (plot.rk.show_reference_band).
+trotter_reference_band = false
+# Figure legend above both panels, filled column by column. Entries are numbered in the order of
+# the panel legends: (a) 0 Left Linear, 1 Midpoint Linear, 2 Left Cubic, 3 Midpoint Cubic,
+# 4 4 s.f. limit; (b) 5 DOP853, 6 4 s.f. threshold, 7 Reference error. Entry 4 is left out:
+# the highlighted markers sit on the threshold line, which the caption explains.
+legend_order = [0, 1, 2, 3, 5, 6, 7]
+legend_ncol = 4
+legend_fontsize = 10
+
+[plot.trotter]
+# Short y label for the poster; the full definition, max_t |P_Psi+(t) - P_Psi+,ref(t)|, is in
+# the poster caption. Shared by (b) (share_y). Keys are error measures, as in the script's ylabel.
+ylabel = { trajectory = '$\epsilon_{\mathrm{max}}$', bell_trajectory = '$\epsilon_{\mathrm{max}}$', final = '$\epsilon_{\mathrm{max}}$' }
+legend_order = [0, 1, 2, 3, 4]   # natural order, so the figure legend indices above apply
+# Thinned for the poster: only every third dt is plotted, joined by a thin line, so the points
+# do not merge into bands and the large 4 s.f. markers stand out. Highlight size scales with
+# font_scale (this figure is shrunk ~1.57x more than the others on the poster).
+line_width = 1.0
+marker_every = 3
+markersize = 4.5
+highlight_markersize = 12
+
+[plot.rk]
+show_reference_band = false   # no reference-error band on the poster (see trotter_reference_band)
+xlabel = "Tolerance\n(relative = absolute)"   # two lines: at the scaled font size one line overflows
+# Matched to (a): same marker size, line width (1.0 pt, set in the script) and light marker
+# edge. Only every second tolerance is plotted: the trend is a straight line, so half the
+# points show it just as well.
+markersize = 4.5
+marker_every = 2
+edge_colour = [0.0, 0.0, 0.0, 0.35]   # RGBA, as edge_colour in timestep_convergence_bell
+edge_width = 0.4

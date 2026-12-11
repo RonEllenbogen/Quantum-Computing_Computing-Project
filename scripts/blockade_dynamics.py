@@ -28,7 +28,7 @@ from rydberg.config import load_config
 from rydberg.evolution.eigen import evolve
 from rydberg.hamiltonians import two_atom_hamiltonian
 from rydberg.io import save_results
-from rydberg.plotting import save_figure, use_style
+from rydberg.plotting import math_tick_labels, save_figure, use_style
 from rydberg.states import KET_00, PSI_PLUS, overlap_mod_squared
 from rydberg.units import mhz_to_angular
 
@@ -167,7 +167,10 @@ def main(argv: Sequence[str] | None = None) -> None:
     )
 
     use_style()
+    use_style(cfg["plot"]["style"])  # extra sheets on top of the publication style
     fig = plot_populations(times, v_values, p_00, p_psi_plus, cfg["plot"])
+    if cfg["plot"]["math_tick_labels"]:
+        math_tick_labels(fig)   # tick numbers in the poster's maths font
     pdf_path, _ = save_figure(fig, cfg["output"]["figure"])
     print(f"Wrote {pdf_path} and {cfg['output']['data']}.npz")
 

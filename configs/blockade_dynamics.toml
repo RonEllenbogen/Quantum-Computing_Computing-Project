@@ -24,6 +24,8 @@ data = "results/data/blockade_dynamics"
 figure = "blockade_dynamics"
 
 [plot]
+style = ["poster_font"]   # applied on top of "publication": poster fonts, publication sizes
+math_tick_labels = true   # tick numbers as upright maths (Latin Modern), as numbers in the poster text
 figsize = [3.4, 3.4]      # inches
 colour_v0 = "#56B4E9"     # V = 0 curve (Okabe-Ito sky blue)
 colour_v = "#A50F15"      # V > 0 curves (dark red)

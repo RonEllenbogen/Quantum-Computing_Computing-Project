@@ -1,5 +1,6 @@
 # Poster overrides, applied on top of publication.mplstyle:
 #     use_style("publication"); use_style("poster")
+# Fonts matching the poster are in poster_font.mplstyle, applied after this one.
 # Larger text, for figures that are read from a distance.
 
 # --- Fonts ---

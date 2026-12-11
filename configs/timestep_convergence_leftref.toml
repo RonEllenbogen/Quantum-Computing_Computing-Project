@@ -1,0 +1,78 @@
+# Parameters for: time-step convergence study of the Trotter-Suzuki propagator, LEFT-POINT
+# REFERENCE variant: left-point runs only, measured against a fine left-point run instead of
+# the midpoint reference of timestep_convergence.toml (otherwise identical). For comparison:
+# the left-point reference's own O(dt) error (~1e-6 at dt = 1e-6 us) is ~10^5 times larger
+# than the midpoint reference's.
+# Units: hbar = 1, time in us, frequencies as angular frequencies in rad/us.
+# Frequencies below are given as f = omega / 2pi in MHz and converted in the script.
+#
+# Accuracy criteria ("4 significant figures", see rydberg.convergence):
+#   trajectory (headline): max over t and over {P_00, P_Psi+} of |P(t; dt) - P_ref(t)| <= 0.5e-4,
+#                          compared on the coarse time grid (a subset of the reference grid)
+#   bell_trajectory:       max over t of |P_Psi+(t; dt) - P_ref(t)| <= 0.5e-4, the Bell-state
+#                          population alone (poster figures)
+#   final (weak test):     |P_Psi+(t_max; dt) - P_ref| <= 0.5e-4 * |P_ref|; P_ref is close to 1,
+#                          so this is only quadratically sensitive to errors in the state
+
+seed = 3561   # fixed random seed (no randomness is used at present)
+
+[drive]
+omega_mhz = 1.0
+phi = 0.0
+
+[sweep]
+delta_max_mhz = 50.0
+t_max_us = 1.0
+
+# Only the two V/2pi = 100 MHz cases plotted on the poster.
+[[cases]]
+label = "cubic, V/2pi = 100 MHz"
+profile = "cubic"
+v_mhz = 100.0
+
+[[cases]]
+label = "linear, V/2pi = 100 MHz"
+profile = "linear"
+v_mhz = 100.0
+
+[numerics]
+n_sig = 4
+methods = ["left"]
+# Reference: LEFT-POINT rule with this many steps (dt_ref = 1e-6 us); its own error is
+# O(dt_ref). Cross-checked against solve_ivp below.
+reference_method = "left"
+reference_steps = 1000000
+# Scanned step counts: every divisor of reference_steps in this range, so each
+# coarse grid is a subset of the reference grid (dt = t_max / n).
+n_min = 10
+n_max = 100000
+# Bisection between the bracketing divisors refines the largest acceptable dt to a
+# single step count. For the trajectory criterion each trial step count n gets its
+# own reference on a grid containing its points, with at least this many steps.
+refine = true
+refine_reference_min_steps = 1000000
+# Dense check that every n in [n_star, n_star + n_verify] also passes the
+# final-value criterion, whose error is not monotonic in dt at coarse steps.
+n_verify = 200
+# Fit of the convergence order: only points with dt in this range (us) and error
+# above the floor are used.
+# The left rule's final-value error is only asymptotic below ~2e-4 us.
+fit_dt_min_us = { trajectory = 1e-5, bell_trajectory = 1e-5, final = 1e-5 }
+fit_dt_max_us = { trajectory = 1e-3, bell_trajectory = 1e-3, final = 2e-4 }
+fit_error_floor = 1e-9
+
+[validation]
+method = "DOP853"
+rtol = 1e-12
+atol = 1e-12
+n_eval = 1001     # comparison times for the trajectory check
+
+[output]
+data = "results/data/timestep_convergence_leftref"
+figure = "timestep_convergence_leftref"
+
+[plot]
+figsize = [7.0, 3.2]
+colours = { left = "#D55E00", midpoint = "#0072B2" }
+markers = { left = "o", midpoint = "s" }
+colour_threshold = "#555555"

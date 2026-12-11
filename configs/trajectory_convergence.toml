@@ -1,0 +1,47 @@
+# Parameters for: Bell-state population trajectories converging as the Trotter time step shrinks.
+# Units: hbar = 1, time in us, frequencies as angular frequencies in rad/us.
+# Frequencies below are given as f = omega / 2pi in MHz and converted in the script.
+#
+# Top panel: P_Psi+(t) = |<Psi+|Psi(t)>|^2 for several step sizes dt = t_max / n.
+# Bottom panel: |P_Psi+(t; dt) - P_ref(t)| on a log scale, against a fine midpoint reference,
+# compared at the coarse-grid times (each is a point of the reference grid, so no interpolation).
+
+seed = 3561   # fixed random seed (no randomness is used at present)
+
+[drive]
+omega_mhz = 1.0
+phi = 0.0
+
+[sweep]
+delta_max_mhz = 50.0
+t_max_us = 1.0
+profile = "cubic"
+v_mhz = 100.0
+
+[numerics]
+# Sampling rule of the runs shown: "left" is Eq. (5.7) as written in the handbook.
+sample = "left"
+# Step counts shown (dt = t_max / n); each must divide reference_steps. timestep_convergence.py
+# finds the left rule needs n ~ 4.9e4 for 4 s.f. along the whole trajectory, so n = 1e5 passes
+# and the coarser ones do not.
+steps = [100, 1000, 10000, 100000]
+reference_steps = 1000000   # midpoint reference, dt_ref = 1e-6 us
+n_sig = 4                   # threshold 0.5 * 10^-n_sig on the population error
+
+[output]
+data = "results/data/trajectory_convergence"
+figure = "trajectory_convergence"
+
+[plot]
+figsize = [3.4, 4.0]          # inches
+height_ratios = [1.0, 1.3]    # top (populations), bottom (errors)
+# One colour per step count, coarse to fine (Okabe-Ito vermilion, orange, green, blue).
+colours = ["#D55E00", "#E69F00", "#009E73", "#0072B2"]
+colour_reference = "black"
+colour_threshold = "#555555"
+linewidth = 1.0
+reference_linewidth = 0.8
+reference_label = "Reference"
+threshold_label = "4 s.f. threshold"
+error_floor = 1e-8    # lower y-limit of the error panel (dimensionless)
+legend_fontsize = 6.5

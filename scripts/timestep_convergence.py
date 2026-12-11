@@ -4,14 +4,18 @@ The cubic detuning sweep of handbook Fig. 5.2 is propagated with Eq. (5.7) using
 left-point sampling (H at the start of each step, as written in the handbook)
 and midpoint sampling (H at the middle of each step), for step sizes
 dt = t_max / n. Errors are measured against a midpoint run with a much smaller
-step, which is itself cross-checked against scipy's adaptive DOP853 integrator.
+step (or a run with another sampling rule, set by ``numerics.reference_method``),
+which is itself cross-checked against scipy's adaptive DOP853 integrator.
 
-Two error measures are used (see :mod:`rydberg.convergence`):
+Three error measures are used (see :mod:`rydberg.convergence`):
 
 trajectory (the headline criterion)
     max over the coarse time grid and over {P_00, P_Psi+} of the absolute
     population error, required to be <= 0.5e-4. Since P_Psi- stays zero by
     exchange symmetry, the error in P_rr is then at most twice this.
+bell_trajectory (the Bell-state population alone, used on the poster)
+    max over the coarse time grid of |P_Psi+(t; dt) - P_ref(t)|, required
+    to be <= 0.5e-4. Never larger than the trajectory error.
 final (a weak test, reported for comparison)
     |P_Psi+(t_max; dt) - P_ref|, required to be <= 0.5e-4 |P_ref|. Because
     P_Psi+(t_max) is close to its maximum of 1, it is only quadratically
@@ -58,7 +62,9 @@ from rydberg.units import mhz_to_angular
 DEFAULT_CONFIG = Path("configs/timestep_convergence.toml")
 
 RealArray = NDArray[np.float64]
-METRICS = ("trajectory", "final")
+METRICS = ("trajectory", "bell_trajectory", "final")
+PLOTTED_METRICS = ("trajectory", "final")   # the two panels of this script's figure
+TRAJECTORY_COLUMNS = {"trajectory": slice(None), "bell_trajectory": slice(1, 2)}
 
 
 def populations(states: NDArray[np.complex128]) -> RealArray:
@@ -87,7 +93,7 @@ def divisors_in_range(n: int, lo: int, hi: int) -> NDArray[np.int64]:
 
 
 class ErrorModel:
-    """Errors of a Trotter run with n steps against fine midpoint references.
+    """Errors of a Trotter run with n steps against fine Trotter references.
 
     Parameters
     ----------
@@ -102,6 +108,8 @@ class ErrorModel:
     refine_min_steps : int
         Minimum step count of the on-grid references built for step counts
         that do not divide the main reference.
+    reference_sample : str, optional
+        Sampling rule of the references (default ``"midpoint"``).
     """
 
     def __init__(
@@ -111,8 +119,10 @@ class ErrorModel:
         sample: str,
         reference: tuple[RealArray, RealArray],
         refine_min_steps: int,
+        reference_sample: str = "midpoint",
     ) -> None:
         self.h, self.t_max, self.sample = h, t_max, sample
+        self.reference_sample = reference_sample
         self.ref_times, self.ref_pops = reference
         self.n_ref = self.ref_times.size - 1
         self.refine_min_steps = refine_min_steps
@@ -127,30 +137,31 @@ class ErrorModel:
         return self._runs[n]
 
     def error(self, n: int, metric: str) -> float:
-        """Return the named error ("final" or "trajectory") for ``n`` steps.
+        """Return the named error (one of :data:`METRICS`) for ``n`` steps.
 
         Each metric is computed only when asked for, because the trajectory
-        error at a step count that does not divide the main reference needs a
-        new on-grid reference run.
+        errors at a step count that does not divide the main reference need a
+        new on-grid reference run. Both trajectory errors are cached from the
+        same comparison.
         """
         key = (n, metric)
         if key not in self._cache:
             times, pops = self._run(n)
             if metric == "final":
-                value = abs(pops[-1, 1] - self.ref_pops[-1, 1])
-            elif self.n_ref % n == 0:
-                value = max_abs_error(
-                    pops, subsample_to_grid(self.ref_times, self.ref_pops, times)
-                )
+                self._cache[key] = float(abs(pops[-1, 1] - self.ref_pops[-1, 1]))
             else:
-                m = math.ceil(self.refine_min_steps / n)
-                ref_times, ref_pops = run(self.h, self.t_max, n * m, "midpoint")
-                value = max_abs_error(pops, subsample_to_grid(ref_times, ref_pops, times))
-            self._cache[key] = float(value)
+                if self.n_ref % n == 0:
+                    ref_on_grid = subsample_to_grid(self.ref_times, self.ref_pops, times)
+                else:
+                    m = math.ceil(self.refine_min_steps / n)
+                    ref_times, ref_pops = run(self.h, self.t_max, n * m, self.reference_sample)
+                    ref_on_grid = subsample_to_grid(ref_times, ref_pops, times)
+                for name, cols in TRAJECTORY_COLUMNS.items():
+                    self._cache[(n, name)] = max_abs_error(pops[:, cols], ref_on_grid[:, cols])
         return self._cache[key]
 
     def metric(self, name: str) -> Callable[[int], float]:
-        """Return n -> error for the named metric ("final" or "trajectory")."""
+        """Return n -> error for the named metric (one of :data:`METRICS`)."""
         return lambda n: self.error(n, name)
 
 
@@ -169,7 +180,7 @@ def largest_step(
     model : ErrorModel
         Error evaluator for the method.
     metric : str
-        "final" or "trajectory".
+        One of :data:`METRICS`.
     steps : numpy.ndarray
         Scanned step counts, ascending.
     errors : numpy.ndarray
@@ -238,7 +249,9 @@ def study_case(
     h = detuning_sweep_hamiltonian(omega, lambda t: shape(t, delta_max, t_max), phi, v)
 
     n_ref = int(numerics["reference_steps"])
-    reference = run(h, t_max, n_ref, "midpoint")
+    # Sampling rule of the reference runs: midpoint unless the config says otherwise.
+    ref_sample = str(numerics.get("reference_method", "midpoint"))
+    reference = run(h, t_max, n_ref, ref_sample)
     p_ref_final = float(reference[1][-1, 1])
 
     # Independent check of the reference with an adaptive Runge-Kutta solver.
@@ -262,7 +275,8 @@ def study_case(
     }
 
     n_sig = int(numerics["n_sig"])
-    tolerances = {"final": sig_fig_tolerance(p_ref_final, n_sig), "trajectory": 0.5 * 10.0**-n_sig}
+    tolerances = {"final": sig_fig_tolerance(p_ref_final, n_sig), "trajectory": 0.5 * 10.0**-n_sig,
+                  "bell_trajectory": 0.5 * 10.0**-n_sig}
     steps = divisors_in_range(n_ref, int(numerics["n_min"]), int(numerics["n_max"]))
     dts = t_max / steps
 
@@ -277,7 +291,8 @@ def study_case(
         for m in METRICS
     }
     for method in numerics["methods"]:
-        model = ErrorModel(h, t_max, method, reference, int(numerics["refine_reference_min_steps"]))
+        model = ErrorModel(h, t_max, method, reference, int(numerics["refine_reference_min_steps"]),
+                           ref_sample)
         errs = np.array([[model.error(int(n), m) for m in METRICS] for n in steps])
         out["errors"][method] = {m: errs[:, k] for k, m in enumerate(METRICS)}
         out["orders"][method] = {}
@@ -319,7 +334,7 @@ def plot_convergence(result: dict[str, Any], cfg: dict[str, Any]) -> Figure:
         "trajectory": r"(a) all populations, all times: $\mathrm{max}_t\,|P(t) - P_{\rm ref}(t)|$",
         "final": r"(b) final value only: $|P_{|\Psi^+\rangle}(t_{\max}) - P_{\rm ref}|$",
     }
-    for ax, metric in zip(axes, METRICS, strict=True):
+    for ax, metric in zip(axes, PLOTTED_METRICS, strict=True):
         for method in cfg["numerics"]["methods"]:
             c = plot_cfg["colours"][method]
             errs = result["errors"][method][metric]

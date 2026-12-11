@@ -36,11 +36,14 @@ figure = "sweep_bell_fidelity"
 n_saved_times = 1001   # fidelities stored and plotted on this many evenly spaced times
 
 [plot]
-style = "poster"          # style sheet applied on top of "publication"
+style = ["poster", "poster_font"]   # style sheets applied in order on top of "publication"
+math_tick_labels = true   # tick numbers as upright maths (Latin Modern), as numbers in the poster text
 figsize = [4.2, 1.9]      # inches; panels side by side, wide and short for a poster column
 v_stride = 10             # draw every v_stride-th V curve (V step 1 MHz); all n_v are still computed and saved
-colour_v0 = "#56B4E9"     # V = 0 curve (Okabe-Ito sky blue, as detuning_sweep)
+colour_v0 = "#2B8CC4"     # V = 0 curve (Okabe-Ito sky blue darkened for visibility; detuning_sweep uses #56B4E9)
 colour_v = "#A50F15"      # V > 0 curves (dark red, as detuning_sweep)
 alpha_min = 0.1           # opacity of the weakest V > 0 curve; rises linearly to 1 at v_max
 linewidth_v = 0.5
 linewidth_v0 = 1.0
+panel_labels = ["(a) Linear", "(b) Cubic"]   # one per profile, left to right
+panel_label_xy = [0.04, 0.95]   # axes coordinates of the label's top-left corner (empty region)

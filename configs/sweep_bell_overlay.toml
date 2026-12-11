@@ -1,0 +1,55 @@
+# Parameters for: linear and cubic sweeps on a single panel, as two alternative poster figures.
+# Units: time in us; V is given as V / 2pi in MHz. No new numerics: the Bell-state populations
+# P_Psi+(t) = |<Psi+|Psi(t)>|^2 are read from the output of sweep_bell_fidelity.py, which must
+# be run first.
+#
+#   endpoints figure: four curves, V = 0 and V = V_max for each sweep.
+#   families figure:  every v_stride-th V for both sweeps; colour marks the sweep, opacity V.
+
+seed = 3561   # fixed random seed (no randomness is used at present)
+
+[input]
+data = "results/data/sweep_bell_fidelity"
+profiles = ["linear", "cubic"]   # drawn in this order (later on top)
+
+[output]
+figure_endpoints = "sweep_bell_endpoints"
+figure_families = "sweep_bell_families"
+
+[plot]
+style = ["poster", "poster_font"]   # style sheets applied in order on top of "publication"
+math_tick_labels = true   # tick numbers as upright maths (Latin Modern), as numbers in the poster text
+figsize = [4.6, 2.4]      # inches; short for the poster (add ~0.6 in height if show_legend)
+colours = { linear = "#D55E00", cubic = "#0072B2" }   # per sweep, as in convergence_panels
+profile_labels = { linear = "Linear", cubic = "Cubic" }
+ylabel = '$P_{|\Psi^+\rangle}$'
+xlabel = '$t$ ($\mu$s)'
+legend_ncol = 2               # figure legend above the panel, so it hides no data
+
+[plot.endpoints]
+show_legend = false     # the caption identifies the curves
+# Colour marks the sweep, line style the interaction: V_max solid, V = 0 dashed, both in the
+# sweep colour (the dashes a darker shade of it). The dashed line is drawn on top and thinner, so
+# the solid line shows through its gaps where the two overlap; the darker shade keeps the dashes
+# visible there (the two linear-sweep curves differ by only ~0.01 in P).
+# Colours are the sweep colour mixed with "white" (lighter) or "black" (darker) by the given
+# fraction (0 = unchanged, 1 = target).
+v0_on_top = true
+linestyle_vmax = "-"
+linewidth_vmax = 2.2
+vmax_mix = ["white", 0.0]
+linestyle_v0 = [0, [2.5, 1.5]]   # dashes: [offset, [on, off]] in points; short, so they follow fast oscillations
+linewidth_v0 = 1.4
+v0_mix = ["black", 0.45]
+v0_label = "$V = 0$"
+vmax_label = '$V/2\pi = {v:g}$ MHz'   # {v} is V_max / 2pi in MHz
+
+[plot.families]
+show_legend = true
+v_stride = 10           # draw every v_stride-th V (V step 1 MHz); keep V_max included
+alpha_min = 0.1         # opacity of the weakest V > 0 curve; rises linearly to 1 at V_max
+linewidth_v = 0.5
+linewidth_v0 = 1.2
+linestyle_v0 = "--"
+v0_label = "$V = 0$"
+opacity_label = 'Darker: larger $V$ (to ${v:g}$ MHz)'   # {v} is V_max / 2pi in MHz

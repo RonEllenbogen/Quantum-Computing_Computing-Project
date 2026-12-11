@@ -1,0 +1,82 @@
+# Parameters for: convergence of the adaptive Runge-Kutta cross-check with its error tolerance. LEFT-POINT REFERENCE variant:
+# DOP853 measured against a fine left-point Trotter run instead of the midpoint reference of
+# rk_tolerance_convergence.toml (otherwise identical).
+# Units: hbar = 1, time in us, frequencies as angular frequencies in rad/us.
+# Frequencies below are given as f = omega / 2pi in MHz and converted in the script.
+#
+# solve_ivp chooses its own step sizes to keep the estimated local error per step below
+# atol + rtol * |y|, so its convergence is shown against the tolerance (rtol = atol = tol here),
+# not against a step size. Each run is compared with an independent fine-step midpoint Trotter
+# reference; the error of that reference is itself estimated by Richardson extrapolation.
+
+seed = 3561   # fixed random seed (no randomness is used at present)
+
+[drive]
+omega_mhz = 1.0
+phi = 0.0
+
+[sweep]
+delta_max_mhz = 50.0
+t_max_us = 1.0
+profile = "cubic"
+v_mhz = 100.0
+
+[reference]
+# Midpoint Trotter reference with this many steps (dt_ref = t_max / n). Its truncation error
+# is estimated from the run with half as many steps, |P(n) - P(n/2)| / (2^2 - 1), and its
+# round-off from its norm drift (each step is unitary to round-off). At 1e6 steps round-off
+# dominates (~5e-11, growing linearly with n); both are far below the 4 s.f. threshold.
+method = "left"   # sampling rule of the reference (left-point; Richardson order 1)
+steps = 1000000
+# Sweep profiles for which the reference error is also estimated and saved (same drive, V and
+# steps; the scanned profile above is reused). Panel (a) of convergence_panels draws the band
+# for the references of both sweeps it compares against.
+error_profiles = ["cubic"]
+
+[integrators]
+# Adaptive Runge-Kutta methods of scipy.integrate.solve_ivp and their tolerance ranges,
+# as log10(tol) from loosest to tightest. scipy requires rtol >= 100 * machine epsilon
+# (~2.2e-14). RK45 is stopped earlier because it needs very many steps at tight tolerances.
+methods = ["RK45", "DOP853"]
+log10_tol = { RK45 = [-2, -10], DOP853 = [-2, -10] }   # looser than the midpoint-reference run, so more of the decrease shows before the plateau (left-point reference error ~2.5e-6, reached near 3e-7). Looser than 1e-2 the non-unitary RK solution blows up (populations >> 1 at tol = 0.3, 1).
+points_per_decade = 2
+n_eval = 1001   # comparison times for the trajectory error (every node is on the reference grid)
+
+[criterion]
+n_sig = 4
+# Error plotted (both are computed and saved):
+#   "trajectory": max over t and {P_00, P_Psi+} of |P(t; tol) - P_ref(t)|, threshold
+#                 0.5 * 10^-n_sig. Checks every plotted point; the headline criterion.
+#   "bell_trajectory": max over t of |P_Psi+(t; tol) - P_ref(t)|, threshold 0.5 * 10^-n_sig.
+#                 The Bell population alone; used on the poster.
+#   "final":      |P_Psi+(t_max; tol) - P_ref|, threshold 0.5 * 10^-n_sig * P_ref. Weak when
+#                 P_ref ~ 1.
+metric = "bell_trajectory"   # matches timestep_convergence_bell.toml
+
+[output]
+data = "results/data/rk_tolerance_convergence_leftref"
+figure = "rk_tolerance_convergence_leftref"
+
+[plot]
+figsize = [3.4, 3.2]   # inches
+# What is drawn. All methods above are scanned and saved; only these are plotted.
+methods = ["DOP853"]
+show_reference_band = true   # explains the plateau: agreement down to the reference's own error
+show_norm_drift = false      # reference-free RK error measure (tracks the population error)
+show_tol_guide = false       # error = tol line (global error exceeds tol at loose tolerances)
+xlabel = 'Tolerance (relative $=$ absolute)'
+ylabel = { final = '$|P_{|\Psi^+\rangle}(t_{\max}) - P_{|\Psi^+\rangle,\,\rm ref}|$', trajectory = '$\max_t\,|P(t) - P_{\rm ref}(t)|$', bell_trajectory = '$\max_t\,|P_{|\Psi^+\rangle}(t) - P_{|\Psi^+\rangle,\,\rm ref}(t)|$' }
+colours = { RK45 = "#D55E00", DOP853 = "#0072B2" }   # Okabe-Ito vermilion, blue
+markers = { RK45 = "o", DOP853 = "s" }
+markersize = 4
+colour_threshold = "#555555"
+colour_reference = "#999999"
+guide_label = 'Error $=$ tolerance'
+error_label = '{method}'
+threshold_label = "4 s.f. threshold"
+reference_label = "Reference error (estimated)"
+# Tolerance increases left to right, as dt does in timestep_convergence_bell, so convergence
+# runs towards the left in both (and in their side-by-side convergence_panels figure).
+invert_x = false
+legend_loc = "upper left"       # the corner with no data (tight tolerance, large error)
+legend_fontsize = 7

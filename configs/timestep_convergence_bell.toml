@@ -1,9 +1,7 @@
-# Parameters for: final Bell-state population error vs time step, linear and cubic sweeps (poster).
+# Parameters for: Bell-state population error vs time step, linear and cubic sweeps (poster).
 # Units: time in us. No new numerics: all data are read from the output of timestep_convergence.py,
-# which must be run first. The error is its "final" metric, |P(t_max; dt) - P_ref|, where
-# P = |<Psi+|Psi>|^2 and the reference is a midpoint run with dt_ref = 1e-6 us. The 4 s.f.
-# tolerance of each sweep is 0.5e-4 * P_ref (see rydberg.convergence.sig_fig_tolerance); the
-# largest dt meeting it, as found by timestep_convergence.py, is highlighted for each series.
+# which must be run first. The reference is a midpoint run with dt_ref = 1e-6 us. The largest dt
+# meeting the 4 s.f. tolerance, as found by timestep_convergence.py, is highlighted per series.
 
 seed = 3561   # fixed random seed (no randomness is used at present)
 
@@ -14,7 +12,13 @@ data = "results/data/timestep_convergence"
 profiles = ["linear", "cubic"]
 labels = { linear = "linear, V/2pi = 100 MHz", cubic = "cubic, V/2pi = 100 MHz" }
 methods = ["left", "midpoint"]
-metric = "final"
+# Error measure of timestep_convergence.py:
+#   "trajectory": max over t and {P_00, P_Psi+} of |P(t; dt) - P_ref(t)|, tolerance 0.5e-4.
+#                 Checks every plotted point; used because the poster shows whole curves.
+#   "bell_trajectory": max over t of |P_Psi+(t; dt) - P_ref(t)|, tolerance 0.5e-4. The Bell
+#                 population alone; used on the poster. In practice it sets the trajectory error.
+#   "final":      |P_Psi+(t_max; dt) - P_ref|, tolerance 0.5e-4 * P_ref. Weak when P_ref ~ 1.
+metric = "bell_trajectory"
 
 [output]
 figure = "timestep_convergence_bell"
@@ -28,6 +32,7 @@ edge_width = 0.4
 method_labels = { left = "Left", midpoint = "Midpoint" }   # legend text
 profile_labels = { linear = "Linear", cubic = "Cubic" }
 limit_label = "4 s.f. limit"       # legend text for the highlighted points
+ylabel = { trajectory = '$\max_t\,|P(t) - P_{\rm ref}(t)|$', bell_trajectory = '$\max_t\,|P_{|\Psi^+\rangle}(t) - P_{|\Psi^+\rangle,\,\rm ref}(t)|$', final = '$|P_{|\Psi^+\rangle}(t_{\max}) - P_{|\Psi^+\rangle,\,\rm ref}|$' }   # y label per metric
 markersize = 3
 highlight_markersize = 8           # larger marker at the largest dt meeting 4 s.f.
 highlight_edge_colour = "black"
@@ -37,4 +42,4 @@ legend_anchor = [0.5, 1.0]         # axes coordinates
 legend_ncol = 2
 # Legend entries are plotted as: 0 Left Linear, 1 Midpoint Linear, 2 Left Cubic,
 # 3 Midpoint Cubic, 4 4 s.f. limit. Listed in the order shown (filled by column).
-legend_order = [0, 1, 4, 3, 2]
+legend_order = [0, 1, 4, 2, 3]

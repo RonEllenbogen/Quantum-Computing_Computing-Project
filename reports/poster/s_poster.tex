@@ -90,28 +90,28 @@
   \begin{block}{1.}
 
     Quantum computing is expected by many to revolutionise society through areas such as
-    cryptography, drug and materials research, optimisation and more. It works by engangling quantum bits (qubits)
+    cryptography, drug and materials research, optimisation and more. It works by entangling quantum bits (qubits)
     in useful ways. This investigation probes the dynamics of a two-qubit system composed of atoms with a
     low-excited state, $|0\rangle$,
     and a high-excited state, $|r\rangle$, with large principal quantum number such as $n>50$ known as a \textbf{Rydberg state},
     coupled by a plane-polarised electromagnetic (EM) field.
 
     The system's interaction with this field is \textbf{symmetric} under particle-exchange. As a result,
-    in the orthonormal bi-atomic basis \{$|00\rangle, |\Psi^+\rangle, |rr\rangle, |\Psi^-\rangle$\}, where
+    in the orthonormal bi-atomic basis, \{$|00\rangle, |\Psi^+\rangle, |rr\rangle, |\Psi^-\rangle$\}, where
     $|\Psi^+ \rangle = \frac{1}{\sqrt{2}}(|0r\rangle + |r0\rangle)$ and $|\Psi^- \rangle = \frac{1}{\sqrt{2}}(|0r\rangle - |r0\rangle)$
     are maximally entangled Bell states, the antisymmetric $|\Psi^-\rangle$ basis state is entirely \textbf{decoupled} from the three
     symmetric basis states, restricting the system to the subspace spanned by \{$|00\rangle, |\Psi^+\rangle, |rr\rangle$\}, with
-    hamiltonian
+    Hamiltonian
     \begin{equation}
       \label{eq:H_int}
-      H_{int}=\frac{\hbar}{2}
+      H_{\mathrm{int}}=\frac{\hbar}{2}
       \begin{pmatrix}
-      2\Delta & \sqrt{2} \Omega e^{-i \phi_L} & 0 \\
-      \sqrt{2} \Omega e^{i \phi_L} & 0 & \sqrt{2} \Omega e^{-i \phi_L} \\
-      0 & \sqrt{2} \Omega e^{i \phi_L} & -2\Delta + 2V
+      2\Delta & \sqrt{2} \Omega e^{-i \phi_{\mathrm{L}}} & 0 \\
+      \sqrt{2} \Omega e^{i \phi_{\mathrm{L}}} & 0 & \sqrt{2} \Omega e^{-i \phi_{\mathrm{L}}} \\
+      0 & \sqrt{2} \Omega e^{i \phi_{\mathrm{L}}} & -2\Delta + 2V
       \end{pmatrix},
     \end{equation}
-    where $V$ is the frequency of the \textbf{van der Waals energy shift} on the $|rr\rangle$ state, $\phi_L$ is the
+    where $V$ is the frequency of the \textbf{van der Waals energy shift} on the $|rr\rangle$ state, $\phi_{\mathrm{L}}$ is the
     initial EM wave phase, $\Delta=\omega - \omega_0$
     is the \textbf{detuning} between the EM wave and the
     transition's natural frequency $\omega_0$, and $\Omega$
@@ -170,42 +170,36 @@
 \begin{column}{\colwidth}
 
   \begin{block}{2. Time Evolution}
-    \textbf{Trotter-Suzuki} decomposition, where
-
     \begin{equation}
-    |\Psi(t+\delta t)\rangle = e^{-i H_{int}(t) \delta t / \hbar} |\Psi(t)\rangle
+      \Delta_{\mathrm{linear}}(t) = 2\Delta_{\mathrm{max}}\,\frac{t - t_{\mathrm{max}}/2}{t_{\mathrm{max}}},\,
+      \Delta_{\mathrm{cubic}}(t) = 8\Delta_{\mathrm{max}}\left(\frac{t - t_{\mathrm{max}}/2}{t_{\mathrm{max}}}\right)^{3}
+    \end{equation}
+    ASP was simulated for these linear and cubic $\Delta$ sweeps with
+    $t_{\mathrm{max}}=1$ $\mu$s and $\Delta_{\mathrm{max}} / 2\pi
+    =50$ MHz.
+    \textbf{Trotter-Suzuki} decomposition, where
+    \begin{equation}
+    |\Psi(t+\delta t)\rangle = e^{-i H_{\mathrm{int}}(t) \delta t / \hbar} |\Psi(t)\rangle
     \label{eq:trot-suz}
     \end{equation}
-
     is applied iteratively over timesteps $\delta t$, was used to numerically evolve the system, and should converge
-    on the exact solution in the limit $\delta t \to 0$. While Eq. \ref{eq:trot-suz} uses left-endpoint evaluation of $H_{int}$,
-    midpoint evaluation is also used by substituting $H_{int}(t+\frac{\delta t}{2})$ for $H_{int}(t)$. The population of
+    on the exact solution in the limit $\delta t \to 0$. The exponential is computed exactly using diagonalisation.
+    While Eq. \ref{eq:trot-suz} uses left-endpoint evaluation of $H_{\mathrm{int}}$,
+    midpoint evaluation is also used by substituting $H_{\mathrm{int}}(t+\frac{\delta t}{2})$ for $H_{\mathrm{int}}(t)$. The population of
     $|\Psi^+\rangle$
     is evaluated at each discretised $t$ by computing $P_{|\Psi^+\rangle}=|\langle \Psi^+ | \Psi(t) \rangle|^2$.
 
+
   \end{block}
 
-  \begin{block}{3. Results include linear and cubic psi+ pops over time, and convergence/step-size plots}
-
+  \begin{block}{3. Results}
     \begin{figure}
       \centering
-      \includegraphics[width=\linewidth]{../../results/figures/sweep_bell_fidelity.pdf}
-      \caption{Population dynamics starting from $|00\rangle$ with $\Omega/2\pi = 1 \text{MHz}$ and $\Delta = 0$.
-    Top: $P_{|00\rangle}$; bottom: $P_{|\Psi^+\rangle}$. The blue curve is $V =
-  ▎ 0$ and the red curves are $V/2\pi = 0-100 \text{MHz}$ in $0.1\text{MHz}$ steps, darkening with increasing $V$.}
+      \includegraphics[width=\linewidth]{../../results/figures/sweep_bell_endpoints.pdf}
+      \caption{$|\Psi^+\rangle$ population dynamics starting from $|00\rangle$ with $\Omega / 2 \pi = 1$ MHz,
+       $V/2\pi=0$ and $100$ MHz, and $\phi_{\mathrm{L}}=0$. Orange curves are linear sweeps and blue curves are cubic sweeps.
+       Dashed curves use $V=0$ MHz and solid curves use $V/2\pi=100$ MHz.}
     \end{figure}
-
-
-  \end{block}
-
-
-  \begin{block}{Statement on Generative AI}
-
-    Generative AI was used for debugging assistance in the simulation program.
-
-
-
-
   \end{block}
 
 
@@ -216,23 +210,20 @@
 
 \begin{column}{\colwidth}
 
-  \begin{exampleblock}{4. Results}
-
+  \begin{block}{4. Convergence}
     \begin{figure}
       \centering
-      \includegraphics[width=\linewidth]{../../results/figures/blockade_dynamics.pdf}
-      \caption{Population dynamics starting from $|00\rangle$ with $\Omega/2\pi = 1 \text{MHz}$ and $\Delta = 0$.
-    Top: $P_{|00\rangle}$; bottom: $P_{|\Psi^+\rangle}$. The blue curve is $V =
-  ▎ 0$ and the red curves are $V/2\pi = 0-100 \text{MHz}$ in $0.1\text{MHz}$ steps, darkening with increasing $V$.}
+      \includegraphics[width=\linewidth]{../../results/figures/convergence_panels_leftref.pdf}
+      \caption{Maximum error $\epsilon_{\mathrm{max}}$ in $P_{|\Psi^+\rangle}$ relative to the Trotter-Suzuki
+      ($\delta t=10^{-6}\,\mu$s) reference vs (a) Trotter-Suzuki time step and (b) Runge-Kutta (DOP853) tolerance. In (a):
+      The orange data correspond to linear sweeps and the blue to cubic sweeps.}
     \end{figure}
-
-
-
-  \end{exampleblock}
+  \end{block}
   \begin{block}{References}
 
     \nocite{*}
     \footnotesize{\bibliographystyle{plain}\bibliography{poster}}
+    Generative AI was used for debugging assistance in the simulation program.
 
   \end{block}
 

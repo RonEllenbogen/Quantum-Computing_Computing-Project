@@ -1,0 +1,15 @@
+# Poster fonts, applied on top of publication.mplstyle (and poster.mplstyle for poster sizes):
+#     use_style(["publication", "poster", "poster_font"])
+# Matches reports/poster: body text in Lato Light (beamerthemegemini.sty sets Lato with
+# UprightFont=*-Light), maths in Latin Modern (lmodern + professionalfonts), for which
+# Computer Modern mathtext is the matplotlib equivalent. Lato must be installed; if it is not,
+# matplotlib warns and falls back to DejaVu Sans.
+
+font.family         : sans-serif
+font.sans-serif     : Lato, DejaVu Sans
+# Numeric weight 300 = Lato Light. The name "light" means 200 in matplotlib, which selects
+# the much thinner Lato Hairline (250) instead.
+font.weight         : 300
+axes.titleweight    : 300
+axes.labelweight    : 300
+mathtext.fontset    : cm

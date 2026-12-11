@@ -39,7 +39,7 @@ from numpy.typing import NDArray
 from rydberg.config import load_config
 from rydberg.evolution.trotter import evolve_trotter
 from rydberg.io import load_results, save_results
-from rydberg.plotting import save_figure, use_style
+from rydberg.plotting import math_tick_labels, save_figure, use_style
 from rydberg.protocols import SWEEP_PROFILES, DetuningProfile, detuning_sweep_hamiltonian
 from rydberg.states import KET_00, PSI_PLUS, overlap_mod_squared
 from rydberg.units import mhz_to_angular
@@ -225,9 +225,10 @@ def plot_fidelity(
 ) -> Figure:
     """Plot P(|Psi+>)(t) for each V, one panel per sweep profile, side by side.
 
-    The panels share the P(|Psi+>) axis. They carry no titles or legend:
-    opacity encodes V (blue is V = 0), and the sweep of each panel is stated
-    in the figure caption.
+    The panels share the P(|Psi+>) axis. They carry panel labels
+    (``plot_cfg["panel_labels"]``) but no titles or legend: opacity encodes V
+    (blue is V = 0), and the sweep of each panel is stated in the figure
+    caption.
 
     Parameters
     ----------
@@ -253,7 +254,11 @@ def plot_fidelity(
     v_max = float(np.max(v_values))
     alpha_min = float(plot_cfg["alpha_min"])
     stride = int(plot_cfg["v_stride"])  # thin the curves for legibility; data are unchanged
-    for ax, (profile, fidelity) in zip(axes, fidelities.items(), strict=True):
+    for ax, (profile, fidelity), panel_label in zip(
+        axes, fidelities.items(), plot_cfg["panel_labels"], strict=True
+    ):
+        ax.text(*plot_cfg["panel_label_xy"], panel_label, transform=ax.transAxes,
+                ha="left", va="top")
         for v, curve in zip(v_values[::stride], fidelity[::stride], strict=True):
             if v == 0.0:
                 ax.plot(times, curve, color=plot_cfg["colour_v0"],
@@ -337,6 +342,8 @@ def main(argv: Sequence[str] | None = None) -> None:
     use_style()
     use_style(cfg["plot"]["style"])  # poster overrides on top of the publication style
     fig = plot_fidelity(times, v_values, fidelities, cfg["plot"])
+    if cfg["plot"]["math_tick_labels"]:
+        math_tick_labels(fig)   # tick numbers in the poster's maths font
     pdf_path, _ = save_figure(fig, cfg["output"]["figure"])
     print(f"Wrote {pdf_path} and {cfg['output']['data']}.npz")
 
